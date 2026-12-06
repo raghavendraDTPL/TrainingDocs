@@ -27,6 +27,15 @@ EMAILS=(
 exec 9>/run/lab-create-users.lock
 flock -x 9
 
+today=$(( $(date +%s) / 86400 ))    # today as "days since 1970", the unit shadow uses
+
+# Reads the shadow entry of user $1 into pw_hash and pw_expire
+read_shadow() {
+  local entry
+  entry=$(getent -s files shadow "$1")
+  IFS=: read -r _ pw_hash _ _ _ _ _ pw_expire _ <<< "$entry"
+}
+
 for e in "${EMAILS[@]}"; do
   u="${e%@*}"
   u="${u,,}"
@@ -43,31 +52,39 @@ for e in "${EMAILS[@]}"; do
     printf 'exists   %s (password left unchanged)\n' "$u"
     continue
   else
-    # Create the account already expired. Day 1 in shadow is 1970-01-02.
+    # First try: create the account already expired (day 1 = 1970-01-02).
     useradd -m -s /bin/bash -c "$pending_comment" -e 1970-01-02 "$u"
   fi
 
-  shadow_entry=$(getent -s files shadow "$u")
-  IFS=: read -r _ _ _ _ _ _ _ account_expiration _ <<< "$shadow_entry"
+  read_shadow "$u"
+  expired_now=no
+  if [[ $pw_expire =~ ^[0-9]+$ ]] && (( pw_expire <= today )); then
+    expired_now=yes
+  fi
 
-  case "$account_expiration" in
-    1)
-      if ! printf '%s:%s\n' "$u" "$INITIAL_PASS" | chpasswd ||
-         ! chage -d 0 "$u" ||
-         ! chage -E -1 "$u"; then
-        printf 'setup failed for %s. Rerun the script to resume.\n' "$u" >&2
-        exit 1
-      fi
-      ;;
-    '')
-      # A previous run enabled the account before saving the final comment.
-      # The user may have changed their password already.
-      ;;
-    *)
-      printf 'unexpected account expiration for %s. Check it before retrying.\n' "$u" >&2
+  if [[ -z $pw_hash || $pw_hash == '!'* || $pw_hash == '*'* ]]; then
+    # No password has been set yet, so setup is not done.
+    # Make sure the account is blocked, whatever this server did with the date.
+    if [[ $expired_now == no ]]; then
+      chage -E 0 "$u"
+    fi
+    setup_needed=yes
+  elif [[ $expired_now == yes ]]; then
+    # A password exists but setup did not finish (account is still blocked).
+    setup_needed=yes
+  else
+    # Password set and account enabled: only the final comment is missing.
+    setup_needed=no
+  fi
+
+  if [[ $setup_needed == yes ]]; then
+    if ! printf '%s:%s\n' "$u" "$INITIAL_PASS" | chpasswd ||
+       ! chage -d 0 "$u" ||
+       ! chage -E -1 "$u"; then
+      printf 'setup failed for %s. Rerun the script to resume.\n' "$u" >&2
       exit 1
-      ;;
-  esac
+    fi
+  fi
 
   usermod -c "$e" "$u"
   printf 'ready    %s\n' "$u"
