@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Azure and Microsoft 365 Command-Line Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("fusionops-theme-m365");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+/* Direction: a technical field manual. Navy and teal from the DriveIT palette, amber for warnings,
+   dark code blocks in both themes. Layout: sticky contents rail on the left, one reading column. */
+:root{
+  --bg:#f4f8fa; --surface:#ffffff; --ink:#12303d; --muted:#4f6975; --line:#d3e2e8;
+  --brand:#1B7F9E; --brand-strong:#0B2A3C; --accent:#F2A33A; --accent-ink:#7a4a00;
+  --why:#e4f3f7; --warn:#fff3df; --trade:#edf0f6; --head:#0B2A3C; --head-ink:#ffffff;
+  --code:#0a202d; --code-bar:#123a4e; --code-ink:#e5f1f5; --cmt:#7fdc95; --str:#f4c982; --flag:#76d9e6; --var:#c6a9ff;
+  --out:#17313f; --out-ink:#bcd0d8; --ok:#2FA36B;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a171e; --surface:#10242e; --ink:#dbe9ef; --muted:#9bb2bd; --line:#24424f;
+  --brand:#46bfd6; --brand-strong:#e7f4f8; --accent-ink:#f2c47a;
+  --why:#12323f; --warn:#33270f; --trade:#1a2a3b; --head:#071820; --code:#06141c; --code-bar:#0f3040; --out:#10242e;
+}}
+:root[data-theme="dark"]{
+  --bg:#0a171e; --surface:#10242e; --ink:#dbe9ef; --muted:#9bb2bd; --line:#24424f;
+  --brand:#46bfd6; --brand-strong:#e7f4f8; --accent-ink:#f2c47a;
+  --why:#12323f; --warn:#33270f; --trade:#1a2a3b; --head:#071820; --code:#06141c; --code-bar:#0f3040; --out:#10242e;
+}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+html[data-os="win"] [data-lang="ubu"]{display:none}
+html[data-os="ubu"] [data-lang="win"]{display:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+code{font:0.88em var(--mono);background:color-mix(in srgb,var(--brand) 13%,transparent);color:var(--ink);padding:.08em .38em;border-radius:4px;white-space:nowrap}
+a{color:var(--brand)}
+.top{background:var(--head);color:var(--head-ink);border-bottom:4px solid var(--accent)}
+.top .in{max-width:1240px;margin:0 auto;padding:30px 20px 26px}
+.top .eyebrow{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#8ed8e2}
+.top h1{margin:6px 0 8px;font-size:clamp(28px,4vw,42px);line-height:1.1;font-weight:700;text-wrap:balance}
+.top p{margin:0;max-width:62ch;color:#cfe4ea}
+.bar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1240px;margin:0 auto;padding:8px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bar .lbl{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 13px var(--sans);padding:6px 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.bar .themebox{margin-left:auto;display:flex;gap:10px;align-items:center}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{color:#06202d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{color:#06202d}}
+.seg button:focus-visible,.copy:focus-visible,summary:focus-visible,.toc a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 80px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px}
+.toc{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;font-size:14px}
+.toc b{display:block;font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.toc b:first-child{margin-top:0}
+.toc a{display:flex;gap:8px;padding:5px 8px;border-radius:6px;color:var(--ink);text-decoration:none;line-height:1.35}
+.toc a:hover{background:color-mix(in srgb,var(--brand) 12%,transparent)}
+.toc a.on{background:color-mix(in srgb,var(--brand) 18%,transparent);font-weight:600}
+.toc a span.n{color:var(--brand);font-weight:700;min-width:1.4em}
+main{min-width:0;max-width:880px}
+section{margin:0 0 54px}
+h2{font-size:26px;line-height:1.2;margin:0 0 14px;padding-top:8px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;text-wrap:balance}
+h2 .n{font:700 15px var(--mono);color:#fff;background:var(--brand-strong);padding:3px 9px;border-radius:6px}
+:root[data-theme="dark"] h2 .n{color:#06202d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) h2 .n{color:#06202d}}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 14px;padding-left:22px} li{margin-bottom:6px}
+.tier{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;background:var(--accent);color:#2a1a00;padding:3px 8px;border-radius:4px;vertical-align:middle}
+.tw{overflow-x:auto;margin:0 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{background:var(--head);color:var(--head-ink);text-align:left;font:600 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;padding:9px 12px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+td code{white-space:normal}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--brand) 5%,transparent)}
+table.cheat td:first-child{font-weight:600}
+.cb,.ob{margin:0 0 14px;border-radius:8px;overflow:hidden}
+.cb{background:var(--code);border:1px solid #1d4a60}
+.cbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;background:var(--code-bar);padding:5px 8px 5px 12px}
+.lang{font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#a5d3de}
+.copy{font:600 12px var(--sans);background:#1d5a75;color:#fff;border:1px solid #2b7a9a;border-radius:6px;padding:4px 12px;cursor:pointer}
+.copy:hover{background:#26708f}
+.copy.done{background:var(--ok);border-color:var(--ok)}
+.cb pre,.ob pre{margin:0;padding:12px 14px;overflow-x:auto;font:13.5px/1.55 var(--mono);tab-size:4}
+.cb code{display:block;background:none;color:var(--code-ink);padding:0;font:inherit;white-space:pre}
+.cb .c{color:var(--cmt);font-style:italic}.cb .s{color:var(--str)}.cb .f{color:var(--flag)}.cb .v{color:var(--var)}
+.ob{background:var(--out);border:1px dashed var(--line);margin-top:-6px}
+.obar{font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:5px 12px 0}
+.ob code{display:block;background:none;color:var(--out-ink);padding:0;font:inherit;white-space:pre}
+:root[data-theme="light"] .ob code,:root:not([data-theme]) .ob code{color:#cfe2ea}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;margin:0 0 6px}
+.pair>div{min-width:0}
+.note{border-radius:8px;padding:11px 14px;margin:0 0 16px;border-left:5px solid var(--brand);background:var(--why);font-size:15px}
+.note b{display:block;font-size:13px;letter-spacing:.04em;margin-bottom:3px}
+.note div{margin:0}
+.note div b{display:inline;font-size:inherit;letter-spacing:0;margin:0;color:inherit}
+.note.why{border-left-color:var(--brand)}.note.why b{color:var(--brand)}
+.note.mistake,.note.warn{border-left-color:var(--accent);background:var(--warn)}.note.mistake b,.note.warn b{color:var(--accent-ink)}
+.note.trade{border-left-color:var(--brand-strong);background:var(--trade)}
+:root[data-theme="dark"] .note.trade{border-left-color:#7aa5b8}
+details.ans{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details.ans>summary{cursor:pointer;font-weight:600;padding:10px 14px;list-style:none}
+details.ans>summary::before{content:"\25B8";display:inline-block;margin-right:8px;color:var(--brand);transition:transform .15s}
+details.ans[open]>summary::before{transform:rotate(90deg)}
+details.ans>div{padding:2px 14px 12px}
+details.ans.setup>summary{background:color-mix(in srgb,var(--brand) 9%,transparent);border-radius:8px}
+.lab{border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;background:var(--surface);padding:6px 18px 8px;margin:0 0 22px}
+.lab h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:12px 0 8px}
+.labn{font:700 12px var(--mono);background:var(--accent);color:#2a1a00;padding:3px 8px;border-radius:5px}
+.mins{margin-left:auto;font:600 13px var(--sans);color:var(--muted)}
+.goal{color:var(--muted)}
+.stp{display:flex;align-items:baseline;gap:10px;margin:24px 0 8px}
+.stp .labn{min-width:1.9em;text-align:center}
+.lab h4{font-size:16px;margin:18px 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.lab h4 .tool{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;background:var(--brand-strong);color:#fff;padding:3px 8px;border-radius:4px}
+:root[data-theme="dark"] .lab h4 .tool{color:#06202d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lab h4 .tool{color:#06202d}}
+blockquote{margin:10px 0 14px;padding:10px 14px;border-left:4px solid var(--brand);background:var(--why);border-radius:0 8px 8px 0}
+.check{list-style:none;padding:0}.check li{margin-bottom:8px}.check input{width:18px;height:18px;margin-right:10px;vertical-align:-3px;accent-color:var(--brand)}
+.outcomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin:0 0 20px}
+.oc{border-radius:10px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--brand)}
+.oc.t2{border-top-color:var(--brand-strong)}
+:root[data-theme="dark"] .oc.t2{border-top-color:#7aa5b8}
+.oc h3{margin:0 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.oc p{margin:0}
+.converter{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:16px 0;background:var(--surface)}
+.converter-fields{display:flex;flex-wrap:wrap;gap:12px}
+.converter label{display:flex;flex-direction:column;font-weight:600;flex:1 1 225px;font-size:14px;gap:4px}
+.converter input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);color:var(--ink)}
+.converter input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.converter output{display:block;margin-top:10px;font-weight:600;color:var(--brand)}
+.refs li{margin-bottom:8px}
+footer{border-top:1px solid var(--line);padding:18px 20px;text-align:center;color:var(--muted);font-size:13px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.toc{position:static;max-height:none;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface)}.toc nav{display:flex;flex-wrap:wrap;gap:2px 6px}.toc b{width:100%}}
+@media print{.bar,.toc{display:none}.wrap{display:block;padding:0}details.ans:not(.setup){display:none}body{background:#fff}.top{border-bottom:2px solid #000}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="top"><div class="in"><div class="eyebrow">FusionOps SOC Foundation &middot; Tooling lab &middot; Student manual and lab</div>
+<h1>Azure and Microsoft 365 Command-Line Toolkit</h1>
+<p>Install Azure CLI, Az, Microsoft Graph and Exchange Online PowerShell on Windows 11 and Ubuntu. Sign in to the tenant. Then use each one to answer real questions about sign-ins, users, licences and quarantined mail.</p></div></header>
+<div class="bar"><div class="in"><span class="lbl">Show</span><div class="seg" role="group" aria-label="Choose system">
+<button type="button" data-os="both" aria-pressed="true">Both</button><button type="button" data-os="win" aria-pressed="false">Windows 11</button><button type="button" data-os="ubu" aria-pressed="false">Ubuntu</button></div>
+<div class="themebox"><span class="lbl">Theme</span><div class="seg" role="group" aria-label="Choose theme">
+<button type="button" data-theme-set="auto" aria-pressed="true">Auto</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></div></div></div></div>
+<div class="wrap"><aside class="toc"><nav aria-label='Contents'><b>Start</b><a href="#s0"><span class="n"></span>How this manual works</a><b>Part 1: Install and connect</b><a href="#s1"><span class="n">1</span>What you are installing and why</a><a href="#s2"><span class="n">2</span>PowerShell 7</a><a href="#s3"><span class="n">3</span>Azure CLI</a><a href="#s4"><span class="n">4</span>Az PowerShell</a><a href="#s5"><span class="n">5</span>Microsoft Graph PowerShell SDK</a><a href="#s6"><span class="n">6</span>Exchange Online Management</a><a href="#s7"><span class="n">7</span>Check everything at once</a><b>Part 2: Lab</b><a href="#s8"><span class="n">8</span>Lab 2: investigate Entra and Exchange</a><a href="#s9"><span class="n">9</span>Convert UTC to local time</a><a href="#s10"><span class="n">10</span>Analyst review</a><b>Reference</b><a href="#s11"><span class="n">11</span>Troubleshooting</a><a href="#s12"><span class="n">12</span>Cheat sheet</a><a href="#s13"><span class="n">13</span>End-of-day checklist</a><a href="#s14"><span class="n">14</span>Microsoft documentation</a></nav></aside><main><section id="s0"><h2>How this manual works</h2><p>This manual assumes <b>no prior knowledge</b> of these tools. In <b>Part 1</b> you install five tools on <b>Windows 11</b> and on <b>Ubuntu</b>. For each one you learn how to install it, how to upgrade it, how to check the install worked, and how to sign in to the DriveIT tenant. In <b>Part 2</b> you use all five on real questions about sign-ins, users, licences and quarantined mail.</p><div class="outcomes"><div class="oc"><h3>Part 1 outcome</h3><p>Each tool is installed, upgraded, verified and signed in, on both systems.</p></div><div class="oc t2"><h3>Part 2 outcome</h3><p>You answer three real questions in the tenant, and you know which tool can and cannot answer each one.</p></div></div><h3>How to read this page</h3><ul><li><b>Command blocks</b> show the language at the top right, next to a <b>Copy</b> button. <span style='color:var(--cmt);background:#0a202d;padding:0 6px;border-radius:4px;font-family:var(--mono);font-style:italic'># comments</span> appear in a different colour and are never needed to run the command.</li><li><b>Output blocks</b> (dashed border) show the <i>shape</i> of what you should see. Values such as versions, IP addresses and names are examples. Yours will differ.</li><li>Use the <b>Show</b> switch above to hide the system you are not using.</li><li>Boxes: blue <b>Why a SOC analyst cares</b>, amber <b>Common mistake</b>, grey <b>Which one to pick</b>.</li><li>Every command in Part 2 only <b>reads</b> data. Nothing is changed in the tenant.</li></ul><aside class="note mistake"><b>Before you start</b><div>Use the approved DriveIT tenant and <b>your own account</b> only. Sign-in logs, IP addresses and quarantined mail are personal and customer data. Do not paste output into public websites or chat tools. Save exports in a folder that only you can open.</div></aside><h3>What you need</h3><ul><li><b>Windows 11</b> with <code>winget</code> (it is part of Windows 11), or <b>Ubuntu 22.04 or 24.04</b> (64-bit) with <code>sudo</code>.</li><li>A DriveIT work account that can sign in with multi-factor authentication.</li><li>For Part 2: an Entra role that can read sign-in logs (for example <b>Reports Reader</b>, <b>Security Reader</b> or <b>Global Reader</b>), and a role that can see quarantined mail (for example <b>Security Reader</b> or <b>Security Administrator</b>). If a command says it is not recognised or not allowed, the role is usually the reason.</li><li>The tenant needs <b>Entra ID P1 or P2</b> for the sign-in log to be readable from a command line. Without it, the portal shows a short history but the commands fail.</li></ul><h3>Access for each exercise</h3><p>A role and a tool permission are two separate things. You need both. Ask for the access before the class, because an administrator may have to approve some of it.</p><div class="tw"><table class=""><thead><tr><th>Exercise</th><th>Access needed</th></tr></thead><tbody><tr><td>Sign-ins through Microsoft Graph</td><td>Entra ID P1 or P2 in the tenant, the <code>AuditLog.Read.All</code> permission, and an Entra role such as <b>Reports Reader</b>.</td></tr><tr><td>Users and licences</td><td>The <code>User.Read.All</code> and <code>LicenseAssignment.Read.All</code> permissions, and a role such as <b>Directory Readers</b> for the licence product list. An authorised administrator may need to approve (consent to) the permissions.</td></tr><tr><td>Azure Monitor Logs (only if DriveIT sends sign-ins there)</td><td>Read access to the Log Analytics workspace. The sign-in data must already have been exported for the 10 days you ask about.</td></tr><tr><td>Quarantine and message trace</td><td>Read access to quarantine for the whole tenant, <b>and</b> separate Exchange permissions for <code>Get-MessageTraceV2</code> and <code>Get-MessageTraceDetailV2</code>. Access to the Defender portal alone does not give you these in PowerShell.</td></tr></tbody></table></div><p>Confirm the <b>tenant ID</b> in the Entra admin center (Overview page) before you start. This manual signs in with the domain <code>driveittech.in</code>. If you work with more than one tenant, use the tenant ID (a GUID) in the same place, and check the tenant shown after each sign-in.</p><p>Use <b>Ubuntu 24.04 or 22.04</b> for the whole lab, with <b>PowerShell 7.6 or newer</b> for current Exchange Online module releases. Microsoft also documents PowerShell on Ubuntu 26.04, but the Exchange Online module's support list names 22.04 and 24.04. On any other Ubuntu release, do the Exchange part from Windows 11.</p><h3>Suggested timetable</h3><div class="tw"><table class=""><thead><tr><th>Block</th><th>What</th><th>Minutes</th></tr></thead><tbody><tr><td>A</td><td>Sections 1&ndash;3: PowerShell 7 and Azure CLI</td><td>40</td></tr><tr><td>B</td><td>Sections 4&ndash;5: Az and Microsoft Graph (the installs are slow, start them early)</td><td>50</td></tr><tr><td>C</td><td>Sections 6&ndash;7: Exchange Online and the check-everything run</td><td>30</td></tr><tr><td>D</td><td>Lab A: sign-in logs, four tools</td><td>35</td></tr><tr><td>E</td><td>Lab B: users and licences</td><td>25</td></tr><tr><td>F</td><td>Lab C: quarantine, message trace and worked examples</td><td>40</td></tr><tr><td>G</td><td>Time conversion and analyst review</td><td>20</td></tr><tr><td><b>Total</b></td><td></td><td><b>230</b></td></tr></tbody></table></div><p>About 3.8 hours with breaks left out. These are planning figures. Download speed decides how long the Az and Graph installs take.</p></section><section id="s1"><h2><span class="n">1</span>What you are installing and why</h2><p>Five tools, one idea: each one is a different door into the same Microsoft cloud. Some doors are wide and some are narrow, so you need to know which door fits which question.</p><div class="tw"><table class=""><thead><tr><th>Tool</th><th>What it is</th><th>Runs in</th><th>Use it for</th><th>Signs in to</th></tr></thead><tbody><tr><td><b>PowerShell 7</b></td><td>The shell. Command: <code>pwsh</code>.</td><td>Windows, Ubuntu</td><td>Hosts the three modules below.</td><td>Nothing. It is only the shell.</td></tr><tr><td><b>Azure CLI</b></td><td>A stand-alone program. Command: <code>az</code>.</td><td>Any shell</td><td>Quick queries, scripts in Bash, calling Graph with <code>az rest</code>.</td><td>Azure Resource Manager. Graph through <code>az rest</code>.</td></tr><tr><td><b>Az</b></td><td>PowerShell modules for Azure resources.</td><td>PowerShell 7</td><td>Subscriptions, resources, and a sign-in that other calls can reuse.</td><td>Azure Resource Manager. Graph through a token.</td></tr><tr><td><b>Microsoft Graph</b></td><td>PowerShell modules for Entra ID and Microsoft 365 data.</td><td>PowerShell 7</td><td>Users, licences, sign-in logs. The best fit for identity work.</td><td>Microsoft Graph (Entra ID data).</td></tr><tr><td><b>Exchange Online</b></td><td>PowerShell module for mail.</td><td>PowerShell 7</td><td>Quarantine, message trace, mailbox and audit searches.</td><td>Exchange Online.</td></tr></tbody></table></div><aside class="note why"><b>Why a SOC analyst cares</b><div>Sign-in logs, licence data and quarantined mail answer the first questions in most account-compromise and phishing cases: <i>who signed in, from where, on what, and what mail was stopped</i>. If you can pull these from a command line, you can repeat the search, save it as evidence and hand it to another analyst.</div></aside><aside class="note trade"><b>Same commands on both systems</b><div>The three modules (Az, Graph, Exchange Online) install from the PowerShell Gallery with <b>exactly the same commands</b> on Windows 11 and Ubuntu, because both use PowerShell 7. Only <b>PowerShell 7 itself</b> and the <b>Azure CLI</b> install differently. That is why most blocks below are shown once, and only two sections show a Windows block next to an Ubuntu block.</div></aside><aside class="note mistake"><b>Common mistake: two PowerShells on Windows</b><div>Windows 11 has the old <b>Windows PowerShell 5.1</b> and the new <b>PowerShell 7</b>. They keep modules in <b>different folders</b>. A module installed in one is invisible in the other, and you get "module not found". Install and run everything in <b>PowerShell 7</b>. The window title or <code>$PSVersionTable.PSVersion</code> tells you which one you are in.</div></aside><aside class="note mistake"><b>Common mistake: old versions stay loaded</b><div>A PowerShell window keeps the module version it loaded first. After any upgrade, <b>close the window and open a new <code>pwsh</code></b>, or you will still be running the old version. If an install command fails, fix the error and run the verify step before you go on. A half-installed tool causes errors later that look unrelated.</div></aside></section><section id="s2"><h2><span class="n">2</span>PowerShell 7</h2><p>PowerShell 7 is the shell every module in this manual runs in. Its command is <code>pwsh</code>.</p><h3 class="stp"><span class="labn">1</span>Install</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code><span class="c"># Windows 11 ships with winget. This installs PowerShell 7 next to the old Windows PowerShell.</span>
+winget install <span class="f">--id</span> Microsoft.PowerShell <span class="f">--source</span> winget</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code><span class="c"># Add Microsoft's package repository, then install PowerShell from it.</span>
+sudo apt-get update
+sudo apt-get install <span class="f">-y</span> wget apt-transport-https software-properties-common
+source /etc/os-release
+wget <span class="f">-q</span> https://packages.microsoft.com/config/ubuntu/<span class="v">$VERSION_ID</span>/packages-microsoft-prod.deb
+sudo dpkg <span class="f">-i</span> packages-microsoft-prod.deb
+rm packages-microsoft-prod.deb
+sudo apt-get update
+sudo apt-get install <span class="f">-y</span> powershell</code></pre></figure></div></div><aside class="note mistake"><b>If apt says it cannot find the package</b><div>Microsoft publishes the package for each Ubuntu release a little after the release itself. On a very new Ubuntu version the repository may not have it yet. In that case download the <code>.deb</code> file from the PowerShell page on GitHub (Releases) and install it with <code>sudo dpkg -i</code>, then <code>sudo apt-get install -f</code>.</div></aside><h3 class="stp"><span class="labn">2</span>Upgrade</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code>winget upgrade <span class="f">--id</span> Microsoft.PowerShell <span class="f">--source</span> winget</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code>sudo apt-get update
+sudo apt-get install <span class="f">--only-upgrade</span> <span class="f">-y</span> powershell</code></pre></figure></div></div><p>Close and reopen the terminal after an upgrade so you run the new version.</p><h3 class="stp"><span class="labn">3</span>Verify</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code>pwsh <span class="f">--version</span>
+Get-Command pwsh | Select-Object Source</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code>pwsh <span class="f">--version</span>
+which pwsh</code></pre></figure></div></div><figure class="ob"><div class="obar">Example output (shape only, your values will differ)</div><pre><code>PowerShell 7.x.x</code></pre></figure><h3 class="stp"><span class="labn">4</span>Connect</h3><p>There is nothing to sign in to. You only need to <b>start</b> it. From here on, every block labelled <b>PowerShell 7</b> is typed inside <code>pwsh</code>.</p><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code><span class="c"># Start from the Start menu ("PowerShell 7") or Windows Terminal, or type:</span>
+pwsh
+<span class="c"># Inside pwsh, confirm the version, then leave with: exit</span>
+<span class="v">$PSVersionTable</span>.PSVersion</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code>pwsh
+<span class="c"># Inside pwsh, confirm the version, then leave with: exit</span>
+<span class="v">$PSVersionTable</span>.PSVersion</code></pre></figure></div></div><h3>Prepare the PowerShell Gallery (once)</h3><p>The three modules come from the PowerShell Gallery. Telling PowerShell to trust it stops a question on every install. On Windows you may also need to allow module files to load.</p><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (Windows 11) command">Copy</button></div><pre><code><span class="c"># Windows only: allow signed module files to load for your account.</span>
+Get-ExecutionPolicy <span class="f">-List</span>
+Set-ExecutionPolicy <span class="f">-Scope</span> CurrentUser <span class="f">-ExecutionPolicy</span> RemoteSigned
+<span class="c"># Trust the Gallery so installs do not ask each time.</span>
+Set-PSRepository <span class="f">-Name</span> PSGallery <span class="f">-InstallationPolicy</span> Trusted</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (pwsh) (Ubuntu)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (pwsh) (Ubuntu) command">Copy</button></div><pre><code><span class="c"># Ubuntu has no execution policy. Only trust the Gallery.</span>
+Set-PSRepository <span class="f">-Name</span> PSGallery <span class="f">-InstallationPolicy</span> Trusted</code></pre></figure></div></div></section><section id="s3"><h2><span class="n">3</span>Azure CLI</h2><p>The Azure CLI is a stand-alone program, not a PowerShell module. You run it as <code>az</code> from any shell. It talks to Azure, and with <code>az rest</code> it can call Microsoft Graph too.</p><h3 class="stp"><span class="labn">1</span>Install</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code>winget install <span class="f">--exact</span> <span class="f">--id</span> Microsoft.AzureCLI
+<span class="c"># Close the terminal and open a new one so the az command is found.</span></code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code><span class="c"># Microsoft's installer script. It adds the Microsoft package repository and installs azure-cli.</span>
+curl <span class="f">-sL</span> https://aka.ms/InstallAzureCLIDeb | sudo bash</code></pre></figure></div></div><aside class="note why"><b>Why a SOC analyst cares</b><div>Piping a script from the internet straight into <code>sudo bash</code> runs whatever the server sends. This one is Microsoft's own installer, but the habit is risky. If your policy asks for it, download first, read it, then run it: <code>curl -sL https://aka.ms/InstallAzureCLIDeb -o install-az.sh</code>, then <code>less install-az.sh</code>, then <code>sudo bash install-az.sh</code>.</div></aside><details data-lang="ubu" class="ans "><summary>Ubuntu: add the repository by hand (no piped script)</summary><div><p>This is the same result as the installer script, in steps you can read. It stores Microsoft's signing key and adds the repository.</p><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code>sudo apt-get update
+sudo apt-get install <span class="f">-y</span> ca-certificates curl gnupg
+(
+    set <span class="f">-e</span> <span class="f">-o</span> pipefail
+    . /etc/os-release
+    sudo install <span class="f">-m</span> 0755 <span class="f">-d</span> /etc/apt/keyrings
+    curl <span class="f">-fsSL</span> https://packages.microsoft.com/keys/microsoft.asc |
+        gpg <span class="f">--dearmor</span> | sudo tee /etc/apt/keyrings/microsoft.gpg &gt;/dev/null
+    sudo chmod a+r /etc/apt/keyrings/microsoft.gpg
+    sudo tee /etc/apt/sources.list.d/azure-cli.sources &gt;/dev/null &lt;&lt;APT
+Types: deb
+URIs: https://packages.microsoft.com/repos/azure-cli/
+Suites: <span class="v">${VERSION_CODENAME}</span>
+Components: main
+Architectures: <span class="v">$(</span>dpkg <span class="f">--print-architecture</span>)
+Signed-by: /etc/apt/keyrings/microsoft.gpg
+APT
+    sudo apt-get update
+    sudo apt-get install <span class="f">-y</span> azure-cli
+)</code></pre></figure></div></details><h3 class="stp"><span class="labn">2</span>Upgrade</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code>az upgrade
+<span class="c"># Or, if you installed with winget:</span>
+winget upgrade <span class="f">--exact</span> <span class="f">--id</span> Microsoft.AzureCLI</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code><span class="c"># The installer script added an apt repository, so apt can upgrade it.</span>
+sudo apt-get update
+sudo apt-get install <span class="f">--only-upgrade</span> <span class="f">-y</span> azure-cli</code></pre></figure></div></div><h3 class="stp"><span class="labn">3</span>Verify</h3><figure class="cb"><div class="cbar"><span class="lang">Bash or PowerShell</span><button class="copy" type="button" aria-label="Copy Bash or PowerShell command">Copy</button></div><pre><code>az version</code></pre></figure><figure class="ob"><div class="obar">Example output (shape only, your values will differ)</div><pre><code>{
+  "azure-cli": "2.x.x",
+  "azure-cli-core": "2.x.x",
+  "azure-cli-telemetry": "1.x.x",
+  "extensions": {}
+}</code></pre></figure><h3 class="stp"><span class="labn">4</span>Connect</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell (Windows 11) command">Copy</button></div><pre><code>az login <span class="f">--tenant</span> driveittech.in <span class="f">--allow-no-subscriptions</span>
+az account show <span class="f">--output</span> table</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">Bash (Ubuntu)</span><button class="copy" type="button" aria-label="Copy Bash (Ubuntu) command">Copy</button></div><pre><code><span class="c"># A server often has no browser, so use a device code: it prints a code and a web address.</span>
+az login <span class="f">--use-device-code</span> <span class="f">--tenant</span> driveittech.in <span class="f">--allow-no-subscriptions</span>
+az account show <span class="f">--output</span> table</code></pre></figure></div></div><aside class="note mistake"><b>Common mistake: "No subscriptions found"</b><div>A work account that only manages users and mail may have <b>no Azure subscription</b>. Without <code>--allow-no-subscriptions</code>, <code>az login</code> can stop with that message even though the sign-in worked. This lab reads the directory, not a subscription, so the flag is correct here. To sign out: <code>az logout</code>.</div></aside></section><section id="s4"><h2><span class="n">4</span>Az PowerShell</h2><p><b>Az</b> is a large set of PowerShell modules for Azure resources (<code>Az.Accounts</code>, <code>Az.Compute</code>, <code>Az.Storage</code> and many more). <code>Az.Accounts</code> handles the sign-in for all of them.</p><h3 class="stp"><span class="labn">1</span>Install</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="c"># Installs for your account only, so no administrator or sudo is needed.</span>
+Install-Module <span class="f">-Name</span> Az <span class="f">-Repository</span> PSGallery <span class="f">-Scope</span> CurrentUser <span class="f">-Force</span></code></pre></figure><aside class="note trade"><b>Which one to pick</b><div>The full <code>Az</code> package installs every Azure service module. It is slow and uses more disk. Part 2 only needs <code>Az.Accounts</code> and <code>Az.Resources</code>. For a quick start, run <code>Install-Module -Name Az.Accounts, Az.Resources -Scope CurrentUser</code> instead. You can add the full package later.</div></aside><h3 class="stp"><span class="labn">2</span>Upgrade</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="c"># Run this in a NEW pwsh window, before you load Az, or PowerShell says the module is in use.</span>
+Update-Module <span class="f">-Name</span> Az</code></pre></figure><p><code>Update-Module</code> installs the new version <b>next to</b> the old one. The old versions stay on disk. They do no harm, and <code>Get-InstalledModule -Name Az -AllVersions</code> lists them. If Az was first installed with the old Windows installer package (MSI), remove that first, because the two methods clash.</p><h3 class="stp"><span class="labn">3</span>Verify</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Get-InstalledModule <span class="f">-Name</span> Az | Select-Object Name, Version
+Get-Module <span class="f">-Name</span> Az.Accounts <span class="f">-ListAvailable</span> | Select-Object Name, Version, Path
+Get-Command <span class="f">-Name</span> Connect-AzAccount</code></pre></figure><figure class="ob"><div class="obar">Example output (shape only, your values will differ)</div><pre><code>Name Version
+---- -------
+Az   x.x.x</code></pre></figure><h3 class="stp"><span class="labn">4</span>Connect</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (Windows 11) command">Copy</button></div><pre><code>Connect-AzAccount <span class="f">-Tenant</span> driveittech.in <span class="f">-SkipContextPopulation</span>
+Get-AzContext | Select-Object Account, Tenant, Subscription</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (pwsh) (Ubuntu)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (pwsh) (Ubuntu) command">Copy</button></div><pre><code><span class="c"># No browser on the machine? Use a device code.</span>
+Connect-AzAccount <span class="f">-Tenant</span> driveittech.in <span class="f">-SkipContextPopulation</span> <span class="f">-UseDeviceAuthentication</span>
+Get-AzContext | Select-Object Account, Tenant, Subscription</code></pre></figure></div></div><p><code>-SkipContextPopulation</code> skips the search for Azure subscriptions, which is what you want for a directory-only session. A tenant-only session works for directory calls where Az supports them. Queries on Azure resources or on a Log Analytics workspace still need an Azure subscription and access to it. To sign out: <code>Disconnect-AzAccount</code>.</p></section><section id="s5"><h2><span class="n">5</span>Microsoft Graph PowerShell SDK</h2><p>The <b>Microsoft Graph PowerShell SDK</b> is the main tool for Entra ID and Microsoft 365 data: users, groups, licences and sign-in logs. It is a family of modules. <code>Microsoft.Graph.Authentication</code> handles sign-in, and the others each cover one area.</p><h3 class="stp"><span class="labn">1</span>Install</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems), option A: everything</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems), option A: everything command">Copy</button></div><pre><code>Install-Module <span class="f">-Name</span> Microsoft.Graph <span class="f">-Scope</span> CurrentUser</code></pre></figure><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems), option B: only what Part 2 needs</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems), option B: only what Part 2 needs command">Copy</button></div><pre><code>Install-Module <span class="f">-Name</span> Microsoft.Graph.Authentication, Microsoft.Graph.Users, Microsoft.Graph.Identity.DirectoryManagement, Microsoft.Graph.Reports <span class="f">-Scope</span> CurrentUser</code></pre></figure><aside class="note trade"><b>Which one to pick</b><div>Option A is the complete SDK. It has dozens of sub-modules and can take a long time to download. Option B has the four sub-modules used in Part 2: sign-in (<code>Authentication</code>), users (<code>Users</code>), licence products (<code>Identity.DirectoryManagement</code>) and sign-in logs (<code>Reports</code>). Pick B for the class and A for your own machine.</div></aside><h3 class="stp"><span class="labn">2</span>Upgrade</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems), option A</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems), option A command">Copy</button></div><pre><code>Update-Module <span class="f">-Name</span> Microsoft.Graph</code></pre></figure><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems), option B</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems), option B command">Copy</button></div><pre><code>Get-InstalledModule <span class="f">-Name</span> <span class="s">'Microsoft.Graph*'</span> | ForEach-Object { Update-Module <span class="f">-Name</span> <span class="v">$_</span>.Name }</code></pre></figure><aside class="note mistake"><b>Common mistake: mixed versions</b><div>All Graph sub-modules must be on the <b>same version</b>. If one is older, you may see "Assembly with same name is already loaded". Update all of them together, then <b>close PowerShell and open a new window</b> before you connect.</div></aside><h3 class="stp"><span class="labn">3</span>Verify</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Get-InstalledModule <span class="f">-Name</span> <span class="s">'Microsoft.Graph*'</span> | Select-Object Name, Version
+Get-Command <span class="f">-Name</span> Get-MgAuditLogSignIn, Get-MgUser, Get-MgSubscribedSku | Select-Object Name, Source</code></pre></figure><figure class="ob"><div class="obar">Example output (shape only, your values will differ)</div><pre><code>Name                                     Version
+----                                     -------
+Microsoft.Graph.Authentication           2.x.x
+Microsoft.Graph.Identity.DirectoryManagement 2.x.x
+Microsoft.Graph.Reports                  2.x.x
+Microsoft.Graph.Users                    2.x.x</code></pre></figure><h3 class="stp"><span class="labn">4</span>Connect</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (Windows 11) command">Copy</button></div><pre><code>Connect-MgGraph <span class="f">-Scopes</span> <span class="s">'AuditLog.Read.All'</span>,<span class="s">'User.Read.All'</span>,<span class="s">'LicenseAssignment.Read.All'</span> <span class="f">-TenantId</span> driveittech.in <span class="f">-ContextScope</span> Process <span class="f">-NoWelcome</span>
+Get-MgContext | Select-Object Account, TenantId, @{n=<span class="s">'Scopes'</span>;e={<span class="v">$_</span>.Scopes <span class="f">-join</span> <span class="s">', '</span>}}</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (pwsh) (Ubuntu)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (pwsh) (Ubuntu) command">Copy</button></div><pre><code><span class="c"># No browser on the machine? Add -UseDeviceCode.</span>
+Connect-MgGraph <span class="f">-Scopes</span> <span class="s">'AuditLog.Read.All'</span>,<span class="s">'User.Read.All'</span>,<span class="s">'LicenseAssignment.Read.All'</span> <span class="f">-TenantId</span> driveittech.in <span class="f">-ContextScope</span> Process <span class="f">-UseDeviceCode</span> <span class="f">-NoWelcome</span>
+Get-MgContext | Select-Object Account, TenantId, @{n=<span class="s">'Scopes'</span>;e={<span class="v">$_</span>.Scopes <span class="f">-join</span> <span class="s">', '</span>}}</code></pre></figure></div></div><div class="tw"><table class=""><thead><tr><th>Scope</th><th>Plain meaning</th></tr></thead><tbody><tr><td><code>AuditLog.Read.All</code></td><td>Read the sign-in and audit logs.</td></tr><tr><td><code>User.Read.All</code></td><td>Read user accounts, including their licences.</td></tr><tr><td><code>LicenseAssignment.Read.All</code></td><td>Read the licence products the company owns and who holds them.</td></tr></tbody></table></div><aside class="note why"><b>Why a SOC analyst cares</b><div>A scope only limits what <b>the tool</b> may do. It never gives you more than <b>your account</b> may do. If your Entra role cannot read sign-in logs, asking for <code>AuditLog.Read.All</code> will not fix it. If you see "Need admin approval" on first sign-in, an administrator must approve the scopes once. <code>-ContextScope Process</code> keeps the sign-in inside this one window, so it is gone when you close it. Ask for only what the exercise needs: if you are only doing the licence lab, leave out <code>AuditLog.Read.All</code>. If the sign-in call is refused with only <code>AuditLog.Read.All</code>, add <code>Directory.Read.All</code>, because some tenants still need both. To sign out: <code>Disconnect-MgGraph</code>.</div></aside></section><section id="s6"><h2><span class="n">6</span>Exchange Online Management</h2><p>The <b>Exchange Online Management</b> module is the tool for mail: mailboxes, quarantine, message trace and audit searches. Its commands appear only <b>after</b> you connect, because the service sends them to you at sign-in.</p><h3 class="stp"><span class="labn">1</span>Install</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Install-Module <span class="f">-Name</span> ExchangeOnlineManagement <span class="f">-Scope</span> CurrentUser</code></pre></figure><h3 class="stp"><span class="labn">2</span>Upgrade</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Update-Module <span class="f">-Name</span> ExchangeOnlineManagement</code></pre></figure><h3 class="stp"><span class="labn">3</span>Verify</h3><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Get-InstalledModule <span class="f">-Name</span> ExchangeOnlineManagement | Select-Object Name, Version
+<span class="c"># Lab C uses Get-MessageTraceV2, which needs version 3.7.0 or later. This prints True or False.</span>
+(Get-InstalledModule <span class="f">-Name</span> ExchangeOnlineManagement).Version <span class="f">-ge</span> [version]<span class="s">'3.7.0'</span></code></pre></figure><figure class="ob"><div class="obar">Example output (shape only, your values will differ)</div><pre><code>Name                   Version
+----                   -------
+ExchangeOnlineManagement 3.x.x
+True</code></pre></figure><h3 class="stp"><span class="labn">4</span>Connect</h3><div class="pair"><div data-lang="win"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (Windows 11)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (Windows 11) command">Copy</button></div><pre><code>Connect-ExchangeOnline <span class="f">-UserPrincipalName</span> raghavendra.g@driveittech.in <span class="f">-ShowBanner</span>:<span class="v">$false</span>
+Get-ConnectionInformation | Format-List Name, UserPrincipalName, TenantID, State
+Get-Command Get-QuarantineMessage, Get-MessageTraceV2, Get-MessageTraceDetailV2</code></pre></figure></div><div data-lang="ubu"><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (pwsh) (Ubuntu)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (pwsh) (Ubuntu) command">Copy</button></div><pre><code><span class="c"># No browser on the machine? Add -Device.</span>
+Connect-ExchangeOnline <span class="f">-UserPrincipalName</span> raghavendra.g@driveittech.in <span class="f">-Device</span> <span class="f">-ShowBanner</span>:<span class="v">$false</span>
+Get-ConnectionInformation | Format-List Name, UserPrincipalName, TenantID, State
+Get-Command Get-QuarantineMessage, Get-MessageTraceV2, Get-MessageTraceDetailV2</code></pre></figure></div></div><aside class="note mistake"><b>If the module will not install or load</b><div>A connected session can still lack permission for one specific command. If a command is missing, check three things in order: the connection, the module version, and your Exchange role. Newer module versions can also need a newer PowerShell 7 release. If <code>Install-Module</code> or <code>Import-Module</code> complains about the PowerShell version, upgrade PowerShell first (Section 2), then try again.</div></aside><p>Disconnect when you finish: <code>Disconnect-ExchangeOnline -Confirm:$false</code>. Connecting and disconnecting many times in one window can slow it down, so connect once per session.</p></section><section id="s7"><h2><span class="n">7</span>Check everything at once</h2><p>Run this once everything is installed. It prints the version of every tool, then proves each one is signed in.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="c"># 1. Versions</span>
+<span class="v">$PSVersionTable</span>.PSVersion
+az version
+Get-InstalledModule <span class="f">-Name</span> Az, <span class="s">'Microsoft.Graph*'</span>, ExchangeOnlineManagement | Select-Object Name, Version
+
+<span class="c"># 2. Who is each tool signed in as?</span>
+az account show <span class="f">--query</span> user.name <span class="f">--output</span> tsv
+(Get-AzContext).Account.Id
+(Get-MgContext).Account
+(Get-ConnectionInformation).UserPrincipalName</code></pre></figure><figure class="ob"><div class="obar">Example output of the four sign-in checks (the version lines print above them)</div><pre><code>raghavendra.g@driveittech.in
+raghavendra.g@driveittech.in
+raghavendra.g@driveittech.in
+raghavendra.g@driveittech.in</code></pre></figure><aside class="note why"><b>Why a SOC analyst cares</b><div>Four tools means four separate sign-ins, and they do not share a session. If one of the last four lines is empty, that tool is not connected, and its commands will fail later with errors that look unrelated. Check here first.</div></aside></section><section id="s8"><h2><span class="n">8</span>Lab 2: investigate Entra and Exchange</h2><p>Three questions about the DriveIT tenant. You answer each one with <b>every tool that can answer it</b>, then compare the results. Some tools cannot answer some questions. The table says which, so you do not lose time on a dead end. Check the access table in the first section before you start.</p><div class="tw"><table class=""><thead><tr><th>Tool</th><th>10-day sign-ins</th><th>Users and licences</th><th>Quarantine and message trace</th></tr></thead><tbody><tr><td><b>Microsoft Graph PowerShell</b></td><td>Graph SDK</td><td>Graph SDK</td><td>Use Exchange Online</td></tr><tr><td><b>Az PowerShell</b></td><td>Graph call with the Az token, or Azure Monitor Logs</td><td>Graph call with the Az token</td><td>Use Exchange Online</td></tr><tr><td><b>Azure CLI</b></td><td><code>az rest</code>, or Azure Monitor Logs</td><td><code>az rest</code></td><td>Use Exchange Online</td></tr><tr><td><b>Exchange Online</b></td><td>Partly: audit log gives IP and client, <b>no location</b></td><td>Partly: counts only, <b>not which licence</b></td><td><b>Yes. Only this tool.</b></td></tr></tbody></table></div><aside class="note why"><b>Why a SOC analyst cares</b><div>Knowing the <b>limit</b> of a tool matters as much as knowing its commands. If you report "no suspicious sign-ins" from a list that leaves out background sign-ins, or that has no location, your answer is incomplete, and nobody will know. Always write down which tool you used, which time window, and what that tool cannot see.</div></aside><aside class="note mistake"><b>Common mistake: "Az can do everything Graph can"</b><div>Az has no sign-in log or licence report command of its own. In this lab it only <b>supplies the sign-in</b>, and you call the Graph web address with it. That works only if the Az token is allowed to read that data. A role you hold and a permission a tool token holds are separate. If you get a <b>403</b>, note which request failed, then use the Graph SDK session, where you chose the permissions yourself.</div></aside><h3>Setup: a fixed 10-day UTC window (run once per session)</h3><p>Set <code>$employeeZone</code> to the work time zone of the person you are investigating. The report keeps the UTC time and adds the local time with its offset. To repeat the exercise or compare two machines, paste the <code>$endUtc</code> value printed on the first run, so both use exactly the same window.</p><p><b>What the data holds.</b> The Entra Free plan keeps sign-ins for seven days, in the portal only. P1 or P2 keeps about 30 days, and the Graph sign-in report needs P1 or P2. The Graph v1.0 call used here returns <b>interactive</b> sign-ins and successful federated ones. Background (non-interactive) sign-ins are a separate list: read them in the <i>Non-interactive user sign-ins</i> tab of the Entra admin center, or from Azure Monitor Logs if DriveIT exports them.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · shared setup</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · shared setup command">Copy</button></div><pre><code><span class="v">$targetUpn</span>    = <span class="s">'raghavendra.g@driveittech.in'</span>
+<span class="v">$employeeZone</span> = <span class="s">'Asia/Kolkata'</span>   <span class="c"># Or Europe/Warsaw, America/New_York, or another IANA zone.</span>
+<span class="v">$displayZone</span>  = [TimeZoneInfo]::FindSystemTimeZoneById(<span class="v">$employeeZone</span>)
+
+<span class="v">$endUtc</span> = [datetime]::UtcNow
+<span class="c"># On a repeat run, set $endUtc to the value saved from the first run, on the line above this one.</span>
+<span class="v">$startUtc</span> = <span class="v">$endUtc</span>.AddDays(-10)
+<span class="v">$start</span> = <span class="v">$startUtc</span>.ToString(<span class="s">"yyyy-MM-dd'T'HH:mm:ss'Z'"</span>)
+<span class="v">$end</span>   = <span class="v">$endUtc</span>.ToString(<span class="s">"yyyy-MM-dd'T'HH:mm:ss'Z'"</span>)
+<span class="s">"Window: $start through $end UTC (end not included)"</span>
+
+<span class="c"># A single quote in a name would break the filter, so double it.</span>
+<span class="v">$escapedUpn</span>   = <span class="v">$targetUpn</span>.Replace(<span class="s">"'"</span>, <span class="s">"''"</span>)
+<span class="v">$signInFilter</span> = <span class="s">"userPrincipalName eq '$escapedUpn' and createdDateTime ge $start and createdDateTime lt $end"</span>
+
+<span class="c"># Turns one raw sign-in record into one readable row. Used by every route below.</span>
+function Format-LabSignIn {
+    process {
+        <span class="v">$utcTime</span>   = ([datetimeoffset]<span class="v">$_</span>.CreatedDateTime).ToUniversalTime()
+        <span class="v">$localTime</span> = [TimeZoneInfo]::ConvertTime(<span class="v">$utcTime</span>, <span class="v">$displayZone</span>)
+        [pscustomobject]@{
+            EventId         = <span class="v">$_</span>.Id
+            TimeUtc         = <span class="v">$utcTime</span>.UtcDateTime.ToString(<span class="s">'u'</span>)
+            EmployeeLocal   = <span class="v">$localTime</span>.ToString(<span class="s">'yyyy-MM-dd HH:mm:ss zzz'</span>)
+            EmployeeZone    = <span class="v">$employeeZone</span>
+            UPN             = <span class="v">$_</span>.UserPrincipalName
+            IPAddress       = <span class="v">$_</span>.IpAddress
+            ClientApp       = <span class="v">$_</span>.ClientAppUsed
+            Application     = <span class="v">$_</span>.AppDisplayName
+            Browser         = <span class="v">$_</span>.DeviceDetail.Browser
+            OS              = <span class="v">$_</span>.DeviceDetail.OperatingSystem
+            City            = <span class="v">$_</span>.Location.City
+            Region          = <span class="v">$_</span>.Location.State
+            CountryOrRegion = <span class="v">$_</span>.Location.CountryOrRegion
+            ResultCode      = <span class="v">$_</span>.Status.ErrorCode
+            FailureReason   = <span class="v">$_</span>.Status.FailureReason
+        }
+    }
+}</code></pre></figure><aside class="note mistake"><b>Common mistake: time zones</b><div>The log stores time in <b>UTC</b>. Your laptop shows local time, and the employee lives in another one. Keep UTC in your notes and your evidence. Convert only a copy for the story you tell. A sign-in at 20:44 UTC is 02:14 the next morning in India, and mixing the two makes a normal evening look like a night-time attack, or the reverse.</div></aside><h3>Step 1 · Collect the data with each route</h3><p>Every route fills the same three lists: <code>$signIns</code>, <code>$users</code> and <code>$skus</code> (the licence products). Run <b>one route at a time</b>, then run the review blocks in Lab A and Lab B on whatever you collected. Run the next route and compare. If one route fails, note the error and move on to the next.</p><h4><span class="tool">Graph SDK</span>Best detail. Start here.</h4><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="c"># Connect first (Section 5). Then:</span>
+<span class="v">$signIns</span> = @(Get-MgAuditLogSignIn <span class="f">-Filter</span> <span class="v">$signInFilter</span> <span class="f">-All</span> <span class="f">-ErrorAction</span> Stop)
+<span class="v">$users</span>   = @(Get-MgUser <span class="f">-All</span> <span class="f">-Property</span> <span class="s">'id,displayName,userPrincipalName,userType,assignedLicenses'</span> <span class="f">-ErrorAction</span> Stop)
+<span class="v">$skus</span>    = @(Get-MgSubscribedSku <span class="f">-All</span> <span class="f">-ErrorAction</span> Stop)</code></pre></figure><h4><span class="tool">Shared</span>REST helper for the Az and Azure CLI routes</h4><p>Graph sends long lists in pages and gives a <code>@odata.nextLink</code> address for the next page. This function keeps following those links, so your counts cover <b>every</b> page. It also refuses any link that does not point to <code>graph.microsoft.com</code>, so a bad link cannot send your token somewhere else.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="v">$graph</span>     = <span class="s">'https://graph.microsoft.com/v1.0'</span>
+<span class="v">$signInUri</span> = <span class="s">"$graph/auditLogs/signIns?`$filter="</span> + [uri]::EscapeDataString(<span class="v">$signInFilter</span>)
+<span class="v">$userUri</span>   = <span class="s">"$graph/users?`$select=id,displayName,userPrincipalName,userType,assignedLicenses"</span>
+<span class="v">$skuUri</span>    = <span class="s">"$graph/subscribedSkus?`$select=skuId,skuPartNumber,consumedUnits,prepaidUnits"</span>
+
+function Get-LabGraphPages {
+    param(
+        [Parameter(Mandatory)] [string]<span class="v">$Uri</span>,
+        [Parameter(Mandatory)] [scriptblock]<span class="v">$FetchPage</span>
+    )
+    do {
+        <span class="v">$address</span> = [uri]<span class="v">$Uri</span>
+        if (<span class="v">$address</span>.Scheme <span class="f">-ne</span> <span class="s">'https'</span> <span class="f">-or</span> <span class="v">$address</span>.Host <span class="f">-ne</span> <span class="s">'graph.microsoft.com'</span>) {
+            throw <span class="s">'Unexpected Microsoft Graph page URL.'</span>
+        }
+        <span class="v">$page</span> = &amp; <span class="v">$FetchPage</span> <span class="v">$Uri</span>
+        <span class="v">$page</span>.value
+        <span class="v">$Uri</span> = <span class="v">$page</span>.<span class="s">'@odata.nextLink'</span>
+    } while (<span class="v">$Uri</span>)
+}</code></pre></figure><h4><span class="tool">Az</span>Uses the Az sign-in to call Graph</h4><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="c"># Connect-AzAccount must already be active in the correct tenant (Section 4).</span>
+<span class="v">$azRequest</span> = {
+    param(<span class="v">$uri</span>)
+    <span class="c"># Az returns the token as a SecureString. Invoke-RestMethod accepts that directly.</span>
+    <span class="v">$graphToken</span> = (Get-AzAccessToken <span class="f">-ResourceTypeName</span> MSGraph <span class="f">-AsSecureString</span> <span class="f">-ErrorAction</span> Stop).Token
+    Invoke-RestMethod <span class="f">-Uri</span> <span class="v">$uri</span> <span class="f">-Authentication</span> Bearer <span class="f">-Token</span> <span class="v">$graphToken</span> <span class="f">-ErrorAction</span> Stop
+}
+
+<span class="v">$signIns</span> = @(Get-LabGraphPages <span class="f">-Uri</span> <span class="v">$signInUri</span> <span class="f">-FetchPage</span> <span class="v">$azRequest</span>)
+<span class="v">$users</span>   = @(Get-LabGraphPages <span class="f">-Uri</span> <span class="v">$userUri</span>   <span class="f">-FetchPage</span> <span class="v">$azRequest</span>)
+<span class="v">$skus</span>    = @(Get-LabGraphPages <span class="f">-Uri</span> <span class="v">$skuUri</span>    <span class="f">-FetchPage</span> <span class="v">$azRequest</span>)</code></pre></figure><h4><span class="tool">Azure CLI</span>az rest with the Microsoft Graph resource</h4><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="c"># az login must already be active in the correct tenant (Section 3).</span>
+<span class="v">$cliRequest</span> = {
+    param(<span class="v">$uri</span>)
+    <span class="c"># On Windows, az is a .cmd file and the old command shell reads a bare "&amp;" in a web address.</span>
+    <span class="c"># Wrapping the address in quotes stops that. On Ubuntu the quotes would be passed as text, so skip them.</span>
+    <span class="v">$arg</span>  = if (<span class="v">$IsWindows</span>) { <span class="s">'"'</span> + <span class="v">$uri</span> + <span class="s">'"'</span> } else { <span class="v">$uri</span> }
+    <span class="v">$json</span> = az rest <span class="f">--method</span> get <span class="f">--url</span> <span class="v">$arg</span> <span class="f">--resource</span> https://graph.microsoft.com/ <span class="f">--output</span> json
+    if (<span class="v">$LASTEXITCODE</span> <span class="f">-ne</span> 0) { throw <span class="s">'Azure CLI Graph request failed. Check the CLI error above.'</span> }
+    <span class="v">$json</span> <span class="f">-join</span> <span class="s">"`n"</span> | ConvertFrom-Json <span class="f">-Depth</span> 30 <span class="f">-ErrorAction</span> Stop
+}
+
+<span class="v">$signIns</span> = @(Get-LabGraphPages <span class="f">-Uri</span> <span class="v">$signInUri</span> <span class="f">-FetchPage</span> <span class="v">$cliRequest</span>)
+<span class="v">$users</span>   = @(Get-LabGraphPages <span class="f">-Uri</span> <span class="v">$userUri</span>   <span class="f">-FetchPage</span> <span class="v">$cliRequest</span>)
+<span class="v">$skus</span>    = @(Get-LabGraphPages <span class="f">-Uri</span> <span class="v">$skuUri</span>    <span class="f">-FetchPage</span> <span class="v">$cliRequest</span>)</code></pre></figure><p>Run the three requests one at a time if one fails. A failed request tells you something: write down <b>which</b> request failed and the exact error. If the Az or CLI token does not hold the permission a request needs, use the Graph SDK session for that data. Azure subscription <i>Reader</i> access on its own does not allow reading Entra audit logs.</p><p>Quick count with no script, the same on both systems (single quotes keep <code>$count</code> from being changed by the shell):</p><figure class="cb"><div class="cbar"><span class="lang">Bash or PowerShell</span><button class="copy" type="button" aria-label="Copy Bash or PowerShell command">Copy</button></div><pre><code>az rest <span class="f">--method</span> get <span class="f">--url</span> <span class="s">'https://graph.microsoft.com/v1.0/users/$count'</span> <span class="f">--headers</span> ConsistencyLevel=eventual
+az rest <span class="f">--method</span> get <span class="f">--url</span> <span class="s">'https://graph.microsoft.com/v1.0/subscribedSkus'</span> <span class="f">--query</span> <span class="s">"value[].{sku:skuPartNumber,assigned:consumedUnits,purchased:prepaidUnits.enabled}"</span> <span class="f">--output</span> table</code></pre></figure><div class="lab" id="laba"><h3><span class="labn">Lab A</span>Sign-ins, last 10 days<span class="mins">35 min</span></h3><p class="goal">One user, every route that can answer, one fixed window.</p><p><b>Task:</b> list every sign-in of <code>raghavendra.g@driveittech.in</code> in the 10-day window. For each one show when (UTC and local), the IP address, the client and app, the location, and whether it worked.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · sign-in timeline</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · sign-in timeline command">Copy</button></div><pre><code><span class="v">$timeline</span> = @(<span class="v">$signIns</span> | Format-LabSignIn | Sort-Object TimeUtc <span class="f">-Descending</span>)
+
+<span class="c"># Counts first. They tell you whether the list is complete enough to trust.</span>
+[pscustomobject]@{
+    SignIns     = <span class="v">$timeline</span>.Count
+    Successful  = @(<span class="v">$timeline</span>.Where({ <span class="v">$null</span> <span class="f">-ne</span> <span class="v">$_</span>.ResultCode <span class="f">-and</span> <span class="v">$_</span>.ResultCode <span class="f">-eq</span> 0 })).Count
+    NonzeroCode = @(<span class="v">$timeline</span>.Where({ <span class="v">$null</span> <span class="f">-ne</span> <span class="v">$_</span>.ResultCode <span class="f">-and</span> <span class="v">$_</span>.ResultCode <span class="f">-ne</span> 0 })).Count
+    UnknownCode = @(<span class="v">$timeline</span>.Where({ <span class="v">$null</span> <span class="f">-eq</span> <span class="v">$_</span>.ResultCode })).Count
+}
+
+<span class="v">$timeline</span> | Format-Table TimeUtc, EmployeeLocal, IPAddress, ClientApp, Application, City, Region,
+    CountryOrRegion, ResultCode <span class="f">-AutoSize</span>
+<span class="c"># Use $timeline | Format-List to also see browser, OS and failure reason.</span>
+
+<span class="c"># Which IP addresses appear, and how often?</span>
+<span class="v">$timeline</span> | Group-Object IPAddress | Sort-Object Count <span class="f">-Descending</span> | Select-Object Count, Name | Format-Table
+
+<span class="c"># Save as evidence, with a fingerprint.</span>
+<span class="v">$timeline</span> | Export-Csv <span class="f">-Path</span> ./signins.csv <span class="f">-NoTypeInformation</span> <span class="f">-Encoding</span> utf8
+Get-FileHash ./signins.csv <span class="f">-Algorithm</span> SHA256</code></pre></figure><figure class="ob"><div class="obar">Example output (fictional data, shape only)</div><pre><code>SignIns Successful NonzeroCode UnknownCode
+------- ---------- ----------- -----------
+      4          1           3           0
+
+TimeUtc              EmployeeLocal              IPAddress     ClientApp     Application      City   Region      CountryOrRegion ResultCode
+-------              -------------              ---------     ---------     -----------      ----   ------      --------------- ----------
+2026-11-21 04:11:08Z 2026-11-21 09:41:08 +05:30 203.0.113.25  Mobile Apps.. Microsoft Teams  Pune   Maharashtra IN                        0
+2026-11-20 20:46:31Z 2026-11-21 02:16:31 +05:30 198.51.100.7  Browser       OfficeHome       London England     GB                    50074
+2026-11-20 20:44:52Z 2026-11-21 02:14:52 +05:30 198.51.100.7  Browser       OfficeHome       London England     GB                    50126
+2026-11-20 20:44:10Z 2026-11-21 02:14:10 +05:30 198.51.100.7  Browser       OfficeHome       London England     GB                    50126</code></pre></figure><p>Result code <code>0</code> means success. Do not read every other number as an attack. Look at the code <b>and</b> the failure reason together. For example <code>50126</code> is a wrong password, while <code>50074</code> means a multi-factor prompt was required and the sign-in stopped there. Write down the <b>event ID</b> of anything you escalate, so another analyst can find the same record.</p><aside class="note why"><b>Worked example · reading four sign-ins</b><div>The table above is fictional. Read it in order, oldest first. <b>20:44 UTC:</b> two wrong passwords from London within a minute. <b>20:46 UTC:</b> the right password from the same address, then a multi-factor prompt that was never completed. <b>Next morning:</b> a normal Teams sign-in from Pune. In India time the London attempts fall at 02:14 to 02:16, which is the middle of the night for this user. <br><br><b>What this suggests:</b> someone had the password, and multi-factor sign-in stopped them. <b>What to do:</b> escalate with the three event IDs, have the password reset, check whether any authentication method was added after 20:46 UTC, and look for any other sign-in from that address. <b>What it does not prove:</b> that anything was accessed. A VPN can also put the user's own traffic in London, so ask the user before you decide.</div></aside><aside class="note mistake"><b>Common mistake: trusting the location</b><div>The city and country come from the IP address, not from the person. A VPN, a company proxy or a mobile network can put a user in another country. Use the location as a lead, then confirm with the client, the device, the time and the result code.</div></aside><h4><span class="tool">Exchange Online</span>Audit log: IP and client, but no location</h4><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Connect-ExchangeOnline <span class="f">-UserPrincipalName</span> <span class="v">$targetUpn</span> <span class="f">-ShowBanner</span>:<span class="v">$false</span>
+
+<span class="v">$audit</span> = Search-UnifiedAuditLog <span class="f">-StartDate</span> <span class="v">$startUtc</span> <span class="f">-EndDate</span> <span class="v">$endUtc</span> `
+           <span class="f">-UserIds</span> <span class="v">$targetUpn</span> <span class="f">-Operations</span> UserLoggedIn, UserLoginFailed <span class="f">-ResultSize</span> 5000
+
+<span class="s">"{0} audit records"</span> <span class="f">-f</span> @(<span class="v">$audit</span>).Count
+
+<span class="c"># Each record keeps its details as JSON text in AuditData. Open it and pick the fields.</span>
+<span class="v">$audit</span> | ForEach-Object {
+  <span class="v">$d</span> = <span class="v">$_</span>.AuditData | ConvertFrom-Json
+  [pscustomobject]@{
+    TimeUtc   = <span class="v">$_</span>.CreationDate.ToUniversalTime().ToString(<span class="s">'u'</span>)
+    Operation = <span class="v">$_</span>.Operations
+    IP        = <span class="v">$d</span>.ClientIP
+    AppId     = <span class="v">$d</span>.ApplicationId
+    UserAgent = (<span class="v">$d</span>.ExtendedProperties | Where-Object Name <span class="f">-eq</span> <span class="s">'UserAgent'</span>).Value
+  }
+} | Sort-Object TimeUtc <span class="f">-Descending</span> | Format-Table <span class="f">-AutoSize</span>
+
+<span class="c"># Field names differ a little between record types. If a column is empty, look at one raw record:</span>
+<span class="v">$audit</span>[0].AuditData</code></pre></figure><aside class="note mistake"><b>What this tool cannot tell you</b><div>The audit log has <b>no city or country</b>. To place an IP address, use the approved DriveIT IP-intelligence tool, and do not paste staff or customer addresses into public lookup sites. It also needs auditing turned on, a role that may search the audit log, and new events can take time to appear.</div></aside><details class="ans "><summary>Azure Monitor Logs route for Az and Azure CLI</summary><div><p>Use this when DriveIT sends sign-in logs to a Log Analytics workspace. You need the workspace ID (a GUID). Ask the instructor to confirm that the <code>SigninLogs</code> table is filled and covers all 10 days. If <code>AADNonInteractiveUserSignInLogs</code> is also filled, use that table in a second run, as a separate data source. Set the right Azure subscription first with <code>Set-AzContext -Subscription</code> or <code>az account set --subscription</code>. <code>Invoke-AzOperationalInsightsQuery</code> comes with the full Az package, not with the two-module quick install.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code><span class="v">$workspaceId</span> = <span class="s">'YOUR-WORKSPACE-GUID'</span>
+<span class="v">$kql</span> = @"
+SigninLogs
+| where CreatedDateTime &gt;= datetime(<span class="v">$start</span>) and CreatedDateTime &lt; datetime(<span class="v">$end</span>)
+| where UserPrincipalName =~ <span class="s">'$targetUpn'</span>
+| project TimeUtc=CreatedDateTime, UserPrincipalName, IPAddress, ClientAppUsed,
+          AppDisplayName, Country=tostring(LocationDetails.countryOrRegion),
+          Region=tostring(LocationDetails.state), City=tostring(LocationDetails.city),
+          Browser=tostring(DeviceDetail.browser), OS=tostring(DeviceDetail.operatingSystem),
+          ResultType, ResultDescription, Id
+| order by TimeUtc desc
+"@
+
+<span class="c"># Az PowerShell</span>
+Invoke-AzOperationalInsightsQuery <span class="f">-WorkspaceId</span> <span class="v">$workspaceId</span> <span class="f">-Query</span> <span class="v">$kql</span> <span class="f">-ErrorAction</span> Stop |
+    Select-Object <span class="f">-ExpandProperty</span> Results
+
+<span class="c"># Azure CLI (it asks to add an extension the first time)</span>
+az monitor log-analytics query <span class="f">--workspace</span> <span class="v">$workspaceId</span> <span class="f">--analytics-query</span> <span class="v">$kql</span> <span class="f">--output</span> table</code></pre></figure></div></details><p><b>Check yourself.</b> Two routes run on the same window should agree on the count and on the list of IP addresses. They can still differ: the Graph list is interactive-only, the Exchange audit log records only what it records, and a Log Analytics list holds only events that were exported. Write down every difference and the reason for it.</p><aside class="note why"><b>What to look for</b><div>A country the user does not normally sign in from. Many failures followed by one success. A client of type <i>Other clients</i> or an old protocol such as IMAP. A sign-in at an odd hour <b>in the employee's own time zone</b>. A success from a new device. These are leads, not proof.</div></aside></div><div class="lab" id="labb"><h3><span class="labn">Lab B</span>Users and licences<span class="mins">25 min</span></h3><p class="goal">Count the people, then count what they hold.</p><p><b>Task:</b> find the <b>number of users</b> in Entra ID and the <b>licences assigned</b> to them. Run the review block on whatever you collected in Step 1.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · licence inventory</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · licence inventory command">Copy</button></div><pre><code><span class="c"># A lookup from product ID to short name, so the report is readable.</span>
+<span class="v">$skuNames</span> = @{}
+foreach (<span class="v">$sku</span> in <span class="v">$skus</span>) { <span class="v">$skuNames</span>[[string]<span class="v">$sku</span>.SkuId] = <span class="v">$sku</span>.SkuPartNumber }
+
+<span class="v">$licenseReport</span> = @(
+    foreach (<span class="v">$user</span> in <span class="v">$users</span>) {
+        <span class="v">$assigned</span> = @(
+            foreach (<span class="v">$license</span> in <span class="v">$user</span>.AssignedLicenses) {
+                if (<span class="v">$null</span> <span class="f">-eq</span> <span class="v">$license</span>) { continue }
+                <span class="v">$key</span> = [string]<span class="v">$license</span>.SkuId
+                if (<span class="v">$skuNames</span>.ContainsKey(<span class="v">$key</span>)) { <span class="v">$skuNames</span>[<span class="v">$key</span>] }
+                else { <span class="s">"Unresolved SKU ($key)"</span> }
+            }
+        )
+        [pscustomobject]@{
+            UserPrincipalName = <span class="v">$user</span>.UserPrincipalName
+            DisplayName       = <span class="v">$user</span>.DisplayName
+            UserType          = <span class="v">$user</span>.UserType
+            LicenseCount      = <span class="v">$assigned</span>.Count
+            Licenses          = <span class="v">$assigned</span> <span class="f">-join</span> <span class="s">', '</span>
+        }
+    }
+)
+
+<span class="c"># The numbers to report.</span>
+[pscustomobject]@{
+    TotalUsers      = <span class="v">$licenseReport</span>.Count
+    Members         = @(<span class="v">$licenseReport</span>.Where({ <span class="v">$_</span>.UserType <span class="f">-eq</span> <span class="s">'Member'</span> })).Count
+    Guests          = @(<span class="v">$licenseReport</span>.Where({ <span class="v">$_</span>.UserType <span class="f">-eq</span> <span class="s">'Guest'</span> })).Count
+    OtherUserType   = @(<span class="v">$licenseReport</span>.Where({ <span class="v">$_</span>.UserType <span class="f">-notin</span> <span class="s">'Member'</span>, <span class="s">'Guest'</span> })).Count
+    LicensedUsers   = @(<span class="v">$licenseReport</span>.Where({ <span class="v">$_</span>.LicenseCount <span class="f">-gt</span> 0 })).Count
+    UnlicensedUsers = @(<span class="v">$licenseReport</span>.Where({ <span class="v">$_</span>.LicenseCount <span class="f">-eq</span> 0 })).Count
+}
+<span class="v">$licenseReport</span> | Sort-Object UserPrincipalName | Format-Table <span class="f">-AutoSize</span>
+
+<span class="c"># Per product: how many are bought, and how many users hold each.</span>
+<span class="v">$skus</span> | Select-Object SkuPartNumber, ConsumedUnits, @{n=<span class="s">'Purchased'</span>;e={<span class="v">$_</span>.PrepaidUnits.Enabled}} |
+        Sort-Object ConsumedUnits <span class="f">-Descending</span> | Format-Table <span class="f">-AutoSize</span>
+
+<span class="v">$licenseReport</span> | Export-Csv <span class="f">-Path</span> ./users-licences.csv <span class="f">-NoTypeInformation</span> <span class="f">-Encoding</span> utf8
+Get-FileHash ./users-licences.csv <span class="f">-Algorithm</span> SHA256</code></pre></figure><figure class="ob"><div class="obar">Example output (fictional data, shape only)</div><pre><code>TotalUsers Members Guests OtherUserType LicensedUsers UnlicensedUsers
+---------- ------- ------ ------------- ------------- ---------------
+        61      54      7             0            52               9
+
+SkuPartNumber ConsumedUnits Purchased
+------------- ------------- ---------
+SPE_E3                   44        50
+EMS                      10        10</code></pre></figure><p>The count covers every user object that <code>/users</code> returns, so it <b>includes guests and disabled accounts</b>. The report lists each product by its short name. It does not show where the licence came from (assigned directly or through a group) or whether some services inside the product are switched off.</p><aside class="note why"><b>Worked example · making the numbers reconcile</b><div>In the fictional output, 54 members plus 7 guests plus 0 others is 61, which equals the total. Licensed 52 plus unlicensed 9 is also 61. If either sum is off, <b>stop</b>: the list is incomplete, usually because a page was missed or a permission cut the data. <br><br>Two more things to check. First, the products add up to <b>54</b> (44 plus 10) but only <b>52</b> users are licensed. That is normal: some users hold <b>two</b> products. Second, if a user shows <code>Unresolved SKU (...)</code>, the product list was incomplete. Confirm the <code>$skus</code> count and rerun before you report. Finally, spot-check one user in the Entra admin center, under <i>Licenses</i>.</div></aside><h4><span class="tool">Exchange Online</span>Counts users and mailboxes only</h4><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems)</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) command">Copy</button></div><pre><code>Connect-ExchangeOnline <span class="f">-UserPrincipalName</span> <span class="v">$targetUpn</span> <span class="f">-ShowBanner</span>:<span class="v">$false</span>
+
+(Get-User    <span class="f">-ResultSize</span> Unlimited).Count      <span class="c"># accounts Exchange knows about</span>
+(Get-Mailbox <span class="f">-ResultSize</span> Unlimited).Count      <span class="c"># accounts that have a mailbox</span>
+
+<span class="c"># Licensed or not (a yes/no flag). It does not say WHICH licence.</span>
+Get-User <span class="f">-ResultSize</span> Unlimited | Group-Object SKUAssigned | Select-Object Name, Count</code></pre></figure><aside class="note mistake"><b>What this tool cannot tell you</b><div>Exchange Online counts the accounts <b>it</b> holds, which can be fewer than all Entra users. The yes/no licence flag is a hint, and I have not confirmed it on your tenant. Use the Graph SDK, or the Az and CLI routes, for the real licence report.</div></aside><p><b>Check yourself.</b> The user count from the Graph SDK, Az and Azure CLI should match. Explain in one sentence why the Exchange count may not.</p></div><div class="lab" id="labc"><h3><span class="labn">Lab C</span>Quarantine and message trace<span class="mins">40 min</span></h3><p class="goal">The latest 100 stopped emails, and what happened to each in transport.</p><p><b>Task:</b> list the <b>latest 100 quarantined emails</b>, and for each one add the <b>message trace</b> (the message log): who sent it, to whom, and what happened to it in transport. Only the Exchange Online module can do this. Use the Exchange session from Section 6.</p><p>The list covers email entries that your account can still see, received in the last 30 days. Asking for 30 days avoids the command's shorter default window. What you actually get depends on the reason for quarantine, the policy and the retention. If fewer than 100 are available, report the number you found.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · select and summarise quarantine entries</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · select and summarise quarantine entries command">Copy</button></div><pre><code><span class="v">$quarantineEnd</span>   = [datetime]::UtcNow
+<span class="v">$quarantineStart</span> = <span class="v">$quarantineEnd</span>.AddDays(-30)
+<span class="v">$pageSize</span> = 1000
+
+<span class="c"># A page holds at most 1000 entries. Keep asking for the next page until one comes back short.</span>
+<span class="v">$quarantineItems</span> = @(
+    for (<span class="v">$pageNumber</span> = 1; <span class="v">$pageNumber</span> <span class="f">-le</span> 1000; <span class="v">$pageNumber</span>++) {
+        <span class="v">$items</span> = @(Get-QuarantineMessage <span class="f">-EntityType</span> Email <span class="f">-StartReceivedDate</span> <span class="v">$quarantineStart</span> `
+            <span class="f">-EndReceivedDate</span> <span class="v">$quarantineEnd</span> <span class="f">-Page</span> <span class="v">$pageNumber</span> <span class="f">-PageSize</span> <span class="v">$pageSize</span> <span class="f">-ErrorAction</span> Stop)
+        <span class="v">$items</span>
+
+        if (<span class="v">$items</span>.Count <span class="f">-lt</span> <span class="v">$pageSize</span>) { break }
+        if (<span class="v">$pageNumber</span> <span class="f">-eq</span> 1000) {
+            throw <span class="s">'The quarantine page limit was reached. Repeat with narrower date windows.'</span>
+        }
+    }
+)
+
+<span class="c"># Exchange times that come back without an offset are treated as UTC.</span>
+function Convert-LabExchangeTimestamp {
+    param([datetime]<span class="v">$Value</span>)
+    if (<span class="v">$Value</span>.Kind <span class="f">-eq</span> [DateTimeKind]::Unspecified) {
+        return [datetime]::SpecifyKind(<span class="v">$Value</span>, [DateTimeKind]::Utc)
+    }
+    <span class="v">$Value</span>.ToUniversalTime()
+}
+
+<span class="c"># Sort here, so the answer does not depend on the order the service returns.</span>
+<span class="v">$latest100</span> = @(<span class="v">$quarantineItems</span> | Sort-Object ReceivedTime <span class="f">-Descending</span> | Select-Object <span class="f">-First</span> 100)
+<span class="s">"Quarantine entries selected: $($latest100.Count)"</span>
+
+<span class="v">$quarantineSummary</span> = @(
+    foreach (<span class="v">$item</span> in <span class="v">$latest100</span>) {
+        <span class="v">$recipients</span> = @(<span class="v">$item</span>.RecipientAddress | Where-Object { <span class="v">$_</span> })
+        <span class="c"># Some list rows have no recipient. Open the single entry to get it.</span>
+        if (<span class="v">$recipients</span>.Count <span class="f">-eq</span> 0 <span class="f">-and</span> <span class="v">$item</span>.Identity) {
+            <span class="v">$detail</span> = Get-QuarantineMessage <span class="f">-Identity</span> <span class="v">$item</span>.Identity <span class="f">-ErrorAction</span> Stop |
+                Where-Object { [string]<span class="v">$_</span>.Identity <span class="f">-eq</span> [string]<span class="v">$item</span>.Identity } |
+                Select-Object <span class="f">-First</span> 1
+            <span class="v">$recipients</span> = @(<span class="v">$detail</span>.RecipientAddress | Where-Object { <span class="v">$_</span> })
+        }
+
+        <span class="v">$reason</span> = <span class="v">$item</span>.QuarantineTypes
+        if (-not <span class="v">$reason</span>) { <span class="v">$reason</span> = <span class="v">$item</span>.Type }
+
+        [pscustomobject]@{
+            ReceivedUtc   = Convert-LabExchangeTimestamp <span class="v">$item</span>.ReceivedTime
+            QuarantineId  = [string]<span class="v">$item</span>.Identity
+            MessageId     = ([string]<span class="v">$item</span>.MessageId).Trim()
+            Subject       = <span class="v">$item</span>.Subject
+            Sender        = <span class="v">$item</span>.SenderAddress
+            Recipients    = <span class="v">$recipients</span>
+            Reason        = <span class="v">$reason</span> <span class="f">-join</span> <span class="s">', '</span>
+            ReleaseStatus = <span class="v">$item</span>.ReleaseStatus
+            PolicyType    = <span class="v">$item</span>.PolicyType
+            PolicyName    = <span class="v">$item</span>.PolicyName
+            Expires       = <span class="v">$item</span>.Expires
+        }
+    }
+)
+
+<span class="v">$quarantineSummary</span> | Format-Table ReceivedUtc, Sender,
+    @{Label=<span class="s">'Recipients'</span>; Expression={ <span class="v">$_</span>.Recipients <span class="f">-join</span> <span class="s">', '</span> }},
+    Subject, Reason, ReleaseStatus <span class="f">-AutoSize</span>
+<span class="v">$quarantineSummary</span> | Group-Object Reason, ReleaseStatus |
+    Sort-Object Count <span class="f">-Descending</span> | Format-Table Count, Name</code></pre></figure><aside class="note mistake"><b>Common mistake: assuming the first page is the newest</b><div>A page is a slice, not a sorted list. If the window holds more than 1000 entries, page 1 may not hold the newest 100. That is why the code reads every page and <b>then</b> sorts. Do not copy only the first page.</div></aside><h3>Correlate with message trace</h3><p>A quarantine record describes the <b>quarantine entry</b>. Message trace describes <b>what happened in transport, one row per recipient</b>. This block asks for trace rows by the Internet <code>MessageId</code>, one day of quarantine entries at a time. It then keeps only the rows that also match the recipient and fall within 24 hours of the entry, and it keeps <b>every</b> match so you can see duplicates. Where the quarantine row has no recipient, the trace rows are only candidates, and the report says so. <code>Get-MessageTraceV2</code> needs module version 3.7.0 or later. The older <code>Get-MessageTrace</code> is being retired.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · message trace lookup and correlation report</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · message trace lookup and correlation report command">Copy</button></div><pre><code><span class="v">$correlation</span> = @(
+    foreach (<span class="v">$day</span> in (<span class="v">$quarantineSummary</span> | Group-Object { <span class="v">$_</span>.ReceivedUtc.Date })) {
+        <span class="v">$batch</span> = @(<span class="v">$day</span>.Group)
+        <span class="v">$ids</span>   = @(<span class="v">$batch</span>.MessageId | Where-Object { <span class="v">$_</span> } | Sort-Object <span class="f">-Unique</span>)
+        <span class="v">$trace</span> = @()
+
+        if (<span class="v">$ids</span>.Count <span class="f">-gt</span> 0) {
+            <span class="v">$dayUtc</span>   = <span class="v">$batch</span>[0].ReceivedUtc.Date
+            <span class="v">$traceEnd</span> = <span class="v">$dayUtc</span>.AddDays(2)
+            if (<span class="v">$traceEnd</span> <span class="f">-gt</span> <span class="v">$quarantineEnd</span>) { <span class="v">$traceEnd</span> = <span class="v">$quarantineEnd</span> }
+            <span class="c"># One query covers three days. The limit for one query is 10 days.</span>
+            <span class="v">$trace</span> = @(Get-MessageTraceV2 <span class="f">-MessageId</span> <span class="v">$ids</span> <span class="f">-StartDate</span> <span class="v">$dayUtc</span>.AddDays(-1) `
+                <span class="f">-EndDate</span> <span class="v">$traceEnd</span> <span class="f">-ResultSize</span> 5000 <span class="f">-ErrorAction</span> Stop)
+            if (<span class="v">$trace</span>.Count <span class="f">-eq</span> 5000) {
+                throw <span class="s">'Trace result limit reached. Retry the affected day in smaller batches.'</span>
+            }
+        }
+
+        foreach (<span class="v">$mail</span> in <span class="v">$batch</span>) {
+            <span class="v">$hits</span> = @(
+                if (<span class="v">$mail</span>.MessageId) {
+                    <span class="v">$trace</span> | Where-Object {
+                        <span class="v">$_</span>.MessageId <span class="f">-eq</span> <span class="v">$mail</span>.MessageId <span class="f">-and</span>
+                        ([math]::Abs(((Convert-LabExchangeTimestamp <span class="v">$_</span>.Received) -
+                            <span class="v">$mail</span>.ReceivedUtc).TotalHours) <span class="f">-le</span> 24) <span class="f">-and</span>
+                        (<span class="v">$mail</span>.Recipients.Count <span class="f">-eq</span> 0 <span class="f">-or</span> <span class="v">$_</span>.RecipientAddress <span class="f">-in</span> <span class="v">$mail</span>.Recipients)
+                    }
+                }
+            )
+
+            if (-not <span class="v">$mail</span>.MessageId)             { <span class="v">$assessment</span> = <span class="s">'Missing Internet Message-ID'</span> }
+            elseif (<span class="v">$hits</span>.Count <span class="f">-eq</span> 0)            { <span class="v">$assessment</span> = <span class="s">'No matching trace in searched window'</span> }
+            elseif (<span class="v">$mail</span>.Recipients.Count <span class="f">-eq</span> 0) { <span class="v">$assessment</span> = <span class="s">'Candidate only: no quarantine recipient'</span> }
+            else                                  { <span class="v">$assessment</span> = <span class="s">'Matched by Message-ID, recipient and time'</span> }
+
+            [pscustomobject]@{
+                QuarantineId = <span class="v">$mail</span>.QuarantineId
+                ReceivedUtc  = <span class="v">$mail</span>.ReceivedUtc
+                MessageId    = <span class="v">$mail</span>.MessageId
+                Reason       = <span class="v">$mail</span>.Reason
+                ReleaseState = <span class="v">$mail</span>.ReleaseStatus
+                Assessment   = <span class="v">$assessment</span>
+                TraceRows    = <span class="v">$hits</span>.Count
+                TraceStatus  = (<span class="v">$hits</span>.Status | Sort-Object <span class="f">-Unique</span>) <span class="f">-join</span> <span class="s">', '</span>
+                FromIP       = (<span class="v">$hits</span>.FromIP | Sort-Object <span class="f">-Unique</span>) <span class="f">-join</span> <span class="s">', '</span>
+                Trace        = <span class="v">$hits</span>
+            }
+        }
+    }
+)
+
+<span class="v">$correlation</span> | Sort-Object ReceivedUtc <span class="f">-Descending</span> |
+    Format-Table ReceivedUtc, Reason, ReleaseState, TraceStatus, FromIP, TraceRows, Assessment <span class="f">-AutoSize</span>
+<span class="v">$correlation</span> | Group-Object Assessment | Format-Table Count, Name
+
+<span class="c"># Summaries: what kind, which sending addresses.</span>
+<span class="v">$correlation</span> | Group-Object Reason | Sort-Object Count <span class="f">-Descending</span> | Select-Object Count, Name | Format-Table
+<span class="v">$correlation</span> | Group-Object FromIP | Sort-Object Count <span class="f">-Descending</span> | Select-Object <span class="f">-First</span> 10 Count, Name | Format-Table
+
+<span class="c"># Look at the transport events for one matched recipient.</span>
+<span class="v">$example</span> = <span class="v">$correlation</span> | Where-Object { <span class="v">$_</span>.TraceRows <span class="f">-gt</span> 0 <span class="f">-and</span> <span class="v">$_</span>.Assessment <span class="f">-like</span> <span class="s">'Matched*'</span> } |
+    Select-Object <span class="f">-First</span> 1
+if (<span class="v">$example</span>) {
+    <span class="v">$traceRow</span> = <span class="v">$example</span>.Trace[0]
+    Get-MessageTraceDetailV2 <span class="f">-MessageTraceId</span> <span class="v">$traceRow</span>.MessageTraceId `
+        <span class="f">-RecipientAddress</span> <span class="v">$traceRow</span>.RecipientAddress <span class="f">-ErrorAction</span> Stop |
+        Format-Table Date, Event, Action, Detail <span class="f">-Wrap</span>
+}
+
+<span class="c"># Save as evidence.</span>
+<span class="v">$correlation</span> | Select-Object * <span class="f">-ExcludeProperty</span> Trace | Export-Csv <span class="f">-Path</span> ./quarantine-latest100.csv <span class="f">-NoTypeInformation</span> <span class="f">-Encoding</span> utf8
+Get-FileHash ./quarantine-latest100.csv <span class="f">-Algorithm</span> SHA256</code></pre></figure><figure class="ob"><div class="obar">Example output (fictional data, shape only)</div><pre><code>Count Name
+----- ----
+   71 Matched by Message-ID, recipient and time
+   22 No matching trace in searched window
+    7 Candidate only: no quarantine recipient</code></pre></figure><p>Use the <b>quarantine ID</b> for quarantine follow-up. Use the <b>trace ID plus the recipient</b> for transport follow-up. For records with no match, check the time alignment, recipient aliases, delays and the window you searched. <b>A missing trace match does not prove delivery or non-delivery.</b> If an Internet Message-ID was reused, check the sender and time, and read the recipient's trace details before you draw a conclusion.</p><aside class="note why"><b>Why a SOC analyst cares</b><div>Quarantine tells you <b>what was stopped</b>. Trace tells you <b>where it came from and what else happened to it</b>. Many <i>Phish</i> entries from one address, aimed at the same few recipients, point to a campaign. A <i>Delivered</i> row for the same message and a <b>different</b> recipient means a copy got through to someone else, and that copy is the next thing to find.</div></aside><h3>Worked examples · quarantine and transport follow-up</h3><p>These records, IDs and addresses are <b>fictional</b>. Use the sample results in class. To run the lookups on a real case, replace the IDs, addresses and UTC times with the ones from that case.</p><h4><span class="tool">Example 1</span>Reopen the quarantine item by its quarantine ID</h4><p>The list shows a suspicious invoice received at <b>10:12 UTC</b>. Open that one record to read the sender, recipient and release state.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · quarantine record lookup</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · quarantine record lookup command">Copy</button></div><pre><code><span class="v">$quarantineId</span> = <span class="s">'5bba0277-72fc-4b45-ae6f-ec990377ef22\9d37e3b2-becc-4c54-81fd-3eba6fb41713'</span>
+Get-QuarantineMessage <span class="f">-Identity</span> <span class="v">$quarantineId</span> <span class="f">-ErrorAction</span> Stop |
+    Where-Object { [string]<span class="v">$_</span>.Identity <span class="f">-eq</span> <span class="v">$quarantineId</span> } |
+    Format-List Identity, ReceivedTime, MessageId, SenderAddress,
+        RecipientAddress, Subject, QuarantineTypes, Type, ReleaseStatus</code></pre></figure><p><b>Sample evidence:</b> sender <code>billing@vendor.example</code>, recipient <code>accounts@contoso.example</code>, Internet Message-ID <code>&lt;invoice-784@vendor.example&gt;</code>, release status <code>NotReleased</code>. Write the quarantine ID and the release state in the case notes.</p><h4><span class="tool">Example 2</span>Follow transport for the affected recipient</h4><p>The trace finds <b>two recipient rows</b> for the same Message-ID. One shows <b>Quarantined</b> for <code>accounts@contoso.example</code>. The other shows <b>Delivered</b> for <code>audit@contoso.example</code>. Run the detail query with the trace ID and the exact recipient from the <b>Accounts</b> row.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · recipient-level transport detail</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · recipient-level transport detail command">Copy</button></div><pre><code><span class="v">$detailQuery</span> = @{
+    MessageTraceId   = <span class="s">'b7e1357c-440e-4929-9f61-b59109ae8e52'</span>
+    RecipientAddress = <span class="s">'accounts@contoso.example'</span>
+    ErrorAction      = <span class="s">'Stop'</span>
+}
+Get-MessageTraceDetailV2 @detailQuery | Format-Table Date, Event, Action, Detail <span class="f">-Wrap</span></code></pre></figure><p><b>Case conclusion:</b> the <i>Delivered</i> row belongs to Audit, not to Accounts. Judge the Accounts mailbox only by <b>its own</b> quarantine record and its own transport events. Also tell the Audit mailbox owner, because that copy reached an inbox.</p><h4><span class="tool">Example 3</span>Troubleshoot a quarantine record with no trace match</h4><div class="tw"><table class=""><thead><tr><th>Check</th><th>Example and what to do</th></tr></thead><tbody><tr><td>Timestamp alignment</td><td>The screenshot shows 15:42 in India. Convert it to <b>10:12 UTC</b> before you compare it with trace times.</td></tr><tr><td>Recipient aliases</td><td>Quarantine lists the main address <code>accounts@contoso.example</code>. The sender used the proxy address <code>ap@contoso.example</code>. Try both, and keep the exact recipient the trace row returns.</td></tr><tr><td>Processing delay</td><td>A search at 10:14 UTC may be too early for a message from 10:12 UTC. A message can take several minutes to show in trace (Microsoft's guidance is roughly 5 to 10). Search again later and write down both query times.</td></tr><tr><td>Search window</td><td>A search from 10:15 to 11:00 UTC leaves out a trace received at 10:11 UTC. Widen the window around the converted time, for example 09:45 to 10:45 UTC.</td></tr></tbody></table></div><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · retry with a fixed UTC window and verified aliases</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · retry with a fixed UTC window and verified aliases command">Copy</button></div><pre><code><span class="v">$retryQuery</span> = @{
+    MessageId        = <span class="s">'&lt;invoice-784@vendor.example&gt;'</span>
+    RecipientAddress = @(<span class="s">'accounts@contoso.example'</span>, <span class="s">'ap@contoso.example'</span>)
+    StartDate        = ([datetimeoffset]<span class="s">'2026-11-23T09:45:00Z'</span>).UtcDateTime
+    EndDate          = ([datetimeoffset]<span class="s">'2026-11-23T10:45:00Z'</span>).UtcDateTime
+    ErrorAction      = <span class="s">'Stop'</span>
+}
+Get-MessageTraceV2 @retryQuery |
+    Format-Table Received, SenderAddress, RecipientAddress, Status, MessageTraceId <span class="f">-AutoSize</span></code></pre></figure><p><b>If the retry is still empty,</b> write: <i>Quarantine record present. No matching transport trace found in the searched window. Delivery remains unverified.</i> Add the aliases you checked, the UTC window and the time of the retry.</p><h4><span class="tool">Example 4</span>Tell apart two messages that share one Message-ID</h4><p>Two traces share <code>&lt;invoice-784@vendor.example&gt;</code> and the Accounts recipient. Compare each sender and each time with the quarantine record <b>before</b> you open the transport details.</p><div class="tw"><table class=""><thead><tr><th>Trace received (UTC)</th><th>Sender</th><th>Trace status</th><th>Assessment</th></tr></thead><tbody><tr><td>10:11</td><td><code>billing@vendor.example</code></td><td>Quarantined</td><td>Same sender as the quarantine record, one minute before the quarantine time. This is the match.</td></tr><tr><td>14:30</td><td><code>mailer@relay.example</code></td><td>Delivered</td><td>Different sender and a different time. Treat it as a separate message that happens to share the ID.</td></tr></tbody></table></div><p>Start with the 10:11 row. Run the detail query from Example 2 with that row's trace ID and recipient, and read the events before you state an outcome. If more than one row still fits, keep them all as candidates and write the doubt in the notes.</p></div></section><section id="s9"><h2><span class="n">9</span>Convert UTC to local time</h2><p>Keep <b>UTC</b> in your evidence and in your query windows. Convert a <b>copy</b> for the employee's local timeline. Choose the zone from the employee's work location or other verified facts. An IP-based location can be a VPN or proxy, so do not choose the zone from it alone.</p><form class="converter" aria-label="UTC time converter">
+<div class="converter-fields">
+<label for="utc-input">Event time in UTC
+<input type="datetime-local" id="utc-input" step="1" value="2026-11-23T10:12:00" required>
+</label>
+<label for="zone-input">Employee time zone
+<input id="zone-input" list="employee-zones" value="Asia/Kolkata" required spellcheck="false">
+</label>
+<datalist id="employee-zones">
+<option value="Asia/Kolkata">India, IST</option>
+<option value="Europe/Warsaw">Poland, CET or CEST</option>
+<option value="America/New_York">US Eastern, EST or EDT</option>
+<option value="Etc/GMT+5">Fixed EST, UTC-05:00</option>
+</datalist>
+</div>
+<output id="zone-result" for="utc-input zone-input" aria-live="polite"></output>
+<noscript><p>Use the PowerShell example below to convert an event.</p></noscript>
+</form><p>Choose a suggested zone, or type another IANA time zone name. For US Eastern time use <code>America/New_York</code>, which switches between EST and EDT on the right dates. Use <code>Etc/GMT+5</code> only when you need a fixed UTC-05:00 offset all year. (The sign looks backwards in that name. It is correct.)</p><div class="tw"><table class=""><thead><tr><th>12:00 UTC on</th><th>India (Kolkata)</th><th>Poland (Warsaw)</th><th>US Eastern (New York)</th></tr></thead><tbody><tr><td>15 January 2026</td><td>17:30 IST (UTC+05:30)</td><td>13:00 CET (UTC+01:00)</td><td>07:00 EST (UTC-05:00)</td></tr><tr><td>15 July 2026</td><td>17:30 IST (UTC+05:30)</td><td>14:00 CEST (UTC+02:00)</td><td>08:00 EDT (UTC-04:00)</td></tr></tbody></table></div><aside class="note why"><b>Why a SOC analyst cares</b><div>Look at the two rows. India does not change with the seasons, but Poland and New York do. The <b>same UTC time</b> is a different local hour in summer and in winter. If you convert by adding a fixed number of hours, you will be wrong for half of the year. Use the zone name and let the system apply the rule.</div></aside><h3>Convert one event in PowerShell</h3><p>This works for sign-ins, quarantine times and trace events, once you have confirmed that the source time is UTC. Use the same zone names in <code>$employeeZone</code> to convert the whole sign-in report.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · one UTC event in three time zones</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · one UTC event in three time zones command">Copy</button></div><pre><code><span class="v">$eventUtc</span> = [datetimeoffset]<span class="s">'2026-11-23T10:12:00Z'</span>
+<span class="v">$zones</span> = <span class="s">'Asia/Kolkata'</span>, <span class="s">'Europe/Warsaw'</span>, <span class="s">'America/New_York'</span>
+foreach (<span class="v">$zone</span> in <span class="v">$zones</span>) {
+    <span class="v">$zoneInfo</span> = [TimeZoneInfo]::FindSystemTimeZoneById(<span class="v">$zone</span>)
+    <span class="v">$local</span> = [TimeZoneInfo]::ConvertTime(<span class="v">$eventUtc</span>, <span class="v">$zoneInfo</span>)
+
+    [pscustomobject]@{
+        TimeUtc   = <span class="v">$eventUtc</span>.UtcDateTime.ToString(<span class="s">'u'</span>)
+        TimeZone  = <span class="v">$zone</span>
+        LocalTime = <span class="v">$local</span>.ToString(<span class="s">'yyyy-MM-dd HH:mm:ss zzz'</span>)
+    }
+}</code></pre></figure><figure class="ob"><div class="obar">Example output (shape only, your values will differ)</div><pre><code>TimeUtc              TimeZone         LocalTime
+-------              --------         ---------
+2026-11-23 10:12:00Z Asia/Kolkata     2026-11-23 15:42:00 +05:30
+2026-11-23 10:12:00Z Europe/Warsaw    2026-11-23 11:12:00 +01:00
+2026-11-23 10:12:00Z America/New_York 2026-11-23 05:12:00 -05:00</code></pre></figure></section><section id="s10"><h2><span class="n">10</span>Analyst review</h2><p>Finish with these four checks. Write the answers in your case notes, not only on screen.</p><ol><li><b>Sign-ins.</b> Record the tenant ID, the route you used and the exact UTC window. Convert one event to the employee's time zone and write the local time with its offset next to the UTC time. Report how many sign-ins came back, how many succeeded and failed, and the latest client, application, IP address and location. Then compare with the Entra admin center, using the same user, the same sign-in tab and the same UTC bounds.</li><li><b>Users and licences.</b> Record total users, members, guests, licensed and unlicensed. Check that members plus guests plus others equals the total, and that licensed plus unlicensed equals the total. Spot-check one user's products in the Entra admin center.</li><li><b>Quarantine.</b> Record how many entries you selected, the most common reasons, the release statuses, and how many matched in trace. Open the transport events for one recipient and explain what they show.</li><li><b>Escalation and gaps.</b> For an unusual sign-in, write down the event ID, which observation made it unusual, and what extra evidence would show whether the access was expected. For anything you could not cover, record the cause: a permission error, a missing export, or a retention gap.</li></ol><p>Keep live sign-in and mail evidence in the approved SOC case workspace. For a recorded class, use sanitised examples. Every command in this lab only reads data.</p><figure class="cb"><div class="cbar"><span class="lang">PowerShell 7 (both systems) · end the lab session</span><button class="copy" type="button" aria-label="Copy PowerShell 7 (both systems) · end the lab session command">Copy</button></div><pre><code>Disconnect-MgGraph
+Disconnect-ExchangeOnline <span class="f">-Confirm</span>:<span class="v">$false</span>
+Disconnect-AzAccount <span class="f">-Scope</span> Process
+az logout</code></pre></figure></section><section id="s11"><h2><span class="n">11</span>Troubleshooting</h2><div class="tw"><table class=""><thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead><tbody><tr><td>"Running scripts is disabled on this system" (Windows)</td><td>Execution policy blocks module files</td><td><code>Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</code></td></tr><tr><td><code>az</code> is not recognised after install (Windows)</td><td>The terminal started before the install</td><td>Close it and open a new one.</td></tr><tr><td>"No subscriptions found" on <code>az login</code></td><td>Your account has no Azure subscription</td><td>Add <code>--allow-no-subscriptions</code>.</td></tr><tr><td>Module "not found" in one window but installed in another</td><td>Windows PowerShell 5.1 and PowerShell 7 use different module folders</td><td>Install and run everything in PowerShell 7.</td></tr><tr><td>Old version still shown after an upgrade</td><td>The window loaded the old module first</td><td>Close it and open a new <code>pwsh</code>.</td></tr><tr><td>"Assembly with same name is already loaded" (Graph)</td><td>Mixed Graph module versions, or two Graph sessions</td><td>Update all Graph modules together. Close PowerShell. Open a new window.</td></tr><tr><td>"Need admin approval" when connecting Graph</td><td>The permissions need a one-time approval</td><td>Ask an administrator to approve, or ask for fewer permissions.</td></tr><tr><td>403 or "Insufficient privileges" reading sign-ins</td><td>Your Entra role cannot read sign-in logs, or the Az or CLI token lacks the permission</td><td>Check your role (Reports Reader, Security Reader, Global Reader). Use the Graph SDK. If it still fails with only <code>AuditLog.Read.All</code>, add <code>Directory.Read.All</code>.</td></tr><tr><td>Sign-in call fails and mentions a premium licence</td><td>The tenant has no Entra ID P1 or P2</td><td>Use the portal for a short history, or ask who owns the licence.</td></tr><tr><td>The user list or the sign-in list is shorter than expected</td><td>A page was missed</td><td>Use the paging helper in Step 1. It follows every <code>@odata.nextLink</code>.</td></tr><tr><td><code>Unresolved SKU (...)</code> in the licence report</td><td>The product list was incomplete</td><td>Check <code>$skus.Count</code> and rerun the <code>$skus</code> request.</td></tr><tr><td><code>Get-QuarantineMessage</code> is not recognised</td><td>Not connected to Exchange Online, or your role is too narrow</td><td><code>Get-ConnectionInformation</code>, then ask for a quarantine-capable role.</td></tr><tr><td><code>Get-MessageTraceV2</code> is not recognised</td><td>Module older than 3.7.0, or role too narrow</td><td><code>Update-Module ExchangeOnlineManagement</code>, open a new window and reconnect. Then check your Exchange role.</td></tr><tr><td>Quarantine has records but trace shows none</td><td>Time, alias or window mismatch</td><td>Work through Example 3 in Lab C.</td></tr><tr><td>Browser sign-in never opens (Ubuntu server)</td><td>No desktop or browser on the machine</td><td>Use <code>--use-device-code</code>, <code>-UseDeviceAuthentication</code>, <code>-UseDeviceCode</code> or <code>-Device</code>, if your policy allows it.</td></tr><tr><td>"is not recognized as an internal or external command" from <code>az</code> (Windows)</td><td>An <code>&amp;</code> in a web address was read by the old command shell</td><td>Use the CLI route in Step 1, which wraps the address in quotes on Windows. Or run the CLI route from Ubuntu.</td></tr></tbody></table></div></section><section id="s12"><h2><span class="n">12</span>Cheat sheet</h2><div class="tw"><table class="cheat"><thead><tr><th>Tool</th><th>Install</th><th>Upgrade</th><th>Verify</th><th>Connect</th></tr></thead><tbody><tr><td><b>PowerShell 7</b> (Windows)</td><td><code>winget install --id Microsoft.PowerShell --source winget</code></td><td><code>winget upgrade --id Microsoft.PowerShell</code></td><td><code>pwsh --version</code></td><td><code>pwsh</code></td></tr><tr><td><b>PowerShell 7</b> (Ubuntu)</td><td>Add Microsoft repo, <code>sudo apt-get install -y powershell</code></td><td><code>sudo apt-get install --only-upgrade -y powershell</code></td><td><code>pwsh --version</code></td><td><code>pwsh</code></td></tr><tr><td><b>Azure CLI</b> (Windows)</td><td><code>winget install --exact --id Microsoft.AzureCLI</code></td><td><code>az upgrade</code></td><td><code>az version</code></td><td><code>az login --tenant driveittech.in --allow-no-subscriptions</code></td></tr><tr><td><b>Azure CLI</b> (Ubuntu)</td><td>Installer script, or add the repository by hand</td><td><code>sudo apt-get install --only-upgrade -y azure-cli</code></td><td><code>az version</code></td><td><code>az login --use-device-code --tenant driveittech.in --allow-no-subscriptions</code></td></tr><tr><td><b>Az</b> (both)</td><td><code>Install-Module Az -Scope CurrentUser</code></td><td><code>Update-Module Az</code></td><td><code>Get-InstalledModule Az</code></td><td><code>Connect-AzAccount -Tenant driveittech.in -SkipContextPopulation</code></td></tr><tr><td><b>Graph</b> (both)</td><td><code>Install-Module Microsoft.Graph -Scope CurrentUser</code></td><td><code>Update-Module Microsoft.Graph</code></td><td><code>Get-InstalledModule Microsoft.Graph*</code></td><td><code>Connect-MgGraph -Scopes ... -TenantId driveittech.in -ContextScope Process</code></td></tr><tr><td><b>Exchange Online</b> (both)</td><td><code>Install-Module ExchangeOnlineManagement -Scope CurrentUser</code></td><td><code>Update-Module ExchangeOnlineManagement</code></td><td><code>Get-InstalledModule ExchangeOnlineManagement</code></td><td><code>Connect-ExchangeOnline -UserPrincipalName ...</code></td></tr></tbody></table></div><p>Sign out when you finish: <code>az logout</code>, <code>Disconnect-AzAccount</code>, <code>Disconnect-MgGraph</code>, <code>Disconnect-ExchangeOnline -Confirm:$false</code>.</p></section><section id="s13"><h2><span class="n">13</span>End-of-day checklist</h2><p>Tick each statement only when you could do it <b>without looking anything up</b>.</p><h3>Part 1 outcomes</h3><ul class="check"><li><label><input type="checkbox"> I can install, upgrade and verify PowerShell 7 and the Azure CLI on Windows 11 and on Ubuntu.</label></li><li><label><input type="checkbox"> I can install, upgrade and verify Az, Microsoft Graph and Exchange Online Management in PowerShell 7.</label></li><li><label><input type="checkbox"> I can sign in to each of the four, and prove it with one command each.</label></li><li><label><input type="checkbox"> I can say why a permission and a role are different things.</label></li></ul><h3>Part 2 outcomes</h3><ul class="check"><li><label><input type="checkbox"> I can fix a 10-day UTC window, and repeat it exactly.</label></li><li><label><input type="checkbox"> I can list one user's sign-ins with UTC and local time, IP, client, location and result code.</label></li><li><label><input type="checkbox"> I can count users, make the totals reconcile, and show the licences they hold.</label></li><li><label><input type="checkbox"> I can list the latest 100 quarantined emails and match them to message trace by Message-ID, recipient and time.</label></li><li><label><input type="checkbox"> I can say which tool cannot answer a question, and what that does to my conclusion.</label></li><li><label><input type="checkbox"> I saved each result with a UTC time and a SHA-256 hash, and I signed out.</label></li></ul></section><section id="s14"><h2><span class="n">14</span>Microsoft documentation</h2><ul class="refs"><li><a href="https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-windows">PowerShell on Windows</a> &middot; <a href="https://learn.microsoft.com/powershell/scripting/install/install-ubuntu">PowerShell on Ubuntu</a></li><li><a href="https://learn.microsoft.com/powershell/azure/install-azps">Install Az PowerShell</a> &middot; <a href="https://learn.microsoft.com/powershell/module/az.accounts/get-azaccesstoken">Get-AzAccessToken</a></li><li><a href="https://learn.microsoft.com/cli/azure/install-azure-cli-windows">Azure CLI on Windows</a> &middot; <a href="https://learn.microsoft.com/cli/azure/install-azure-cli-apt">Azure CLI on Ubuntu</a> &middot; <a href="https://learn.microsoft.com/cli/azure/reference-index#az-rest">az rest</a></li><li><a href="https://learn.microsoft.com/powershell/microsoftgraph/installation">Microsoft Graph PowerShell installation</a> &middot; <a href="https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands">Graph PowerShell authentication</a></li><li><a href="https://learn.microsoft.com/graph/api/signin-list?view=graph-rest-1.0">Sign-ins API</a> &middot; <a href="https://learn.microsoft.com/entra/identity/monitoring-health/reference-reports-data-retention">Entra data retention</a> &middot; <a href="https://learn.microsoft.com/graph/api/user-list?view=graph-rest-1.0">List users</a> &middot; <a href="https://learn.microsoft.com/graph/api/subscribedsku-list?view=graph-rest-1.0">List subscribed SKUs</a></li><li><a href="https://learn.microsoft.com/azure/azure-monitor/reference/tables/signinlogs">SigninLogs reference</a> &middot; <a href="https://learn.microsoft.com/cli/azure/monitor/log-analytics#az-monitor-log-analytics-query">Azure CLI workspace query</a> &middot; <a href="https://learn.microsoft.com/powershell/module/az.operationalinsights/invoke-azoperationalinsightsquery">Az workspace query</a></li><li><a href="https://learn.microsoft.com/powershell/exchange/exchange-online-powershell-v2">Exchange module compatibility</a> &middot; <a href="https://learn.microsoft.com/powershell/exchange/connect-to-exchange-online-powershell">Connect to Exchange Online</a> &middot; <a href="https://learn.microsoft.com/defender-office-365/quarantine-admin-manage-messages-files">Quarantine access and retention</a></li><li><a href="https://learn.microsoft.com/powershell/module/exchangepowershell/get-quarantinemessage">Get-QuarantineMessage</a> &middot; <a href="https://learn.microsoft.com/powershell/module/exchangepowershell/get-messagetracev2">Get-MessageTraceV2</a> &middot; <a href="https://learn.microsoft.com/powershell/module/exchangepowershell/get-messagetracedetailv2">Get-MessageTraceDetailV2</a> &middot; <a href="https://learn.microsoft.com/exchange/monitoring/trace-an-email-message/message-trace-faq">Message trace FAQ</a></li></ul></section></main></div>
+<footer>FusionOps SOC Foundation &middot; Tooling lab &middot; Private &amp; Internal. Read-only commands. Use the approved DriveIT tenant and your own account.</footer>
+<script>
+(function(){
+  var root=document.documentElement;
+  function setOS(v){
+    if(v==="both"){root.removeAttribute("data-os")}else{root.setAttribute("data-os",v)}
+    document.querySelectorAll(".seg button[data-os]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.os===v))});
+    try{localStorage.setItem("fusionops-os-m365",v)}catch(e){}
+  }
+  var saved="both";try{saved=localStorage.getItem("fusionops-os-m365")||"both"}catch(e){}
+  setOS(saved);
+  function setTheme(m){
+    if(m==="light"||m==="dark"){root.setAttribute("data-theme",m)}else{m="auto";root.removeAttribute("data-theme")}
+    document.querySelectorAll(".seg button[data-theme-set]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.themeSet===m))});
+    try{localStorage.setItem("fusionops-theme-m365",m)}catch(e){}
+  }
+  var savedTheme="auto";try{savedTheme=localStorage.getItem("fusionops-theme-m365")||"auto"}catch(e){}
+  setTheme(savedTheme);
+  document.querySelectorAll(".seg button[data-theme-set]").forEach(function(b){b.addEventListener("click",function(){setTheme(b.dataset.themeSet)})});
+  document.querySelectorAll(".seg button[data-os]").forEach(function(b){b.addEventListener("click",function(){setOS(b.dataset.os)})});
+  function fallbackCopy(text){
+    var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+    document.body.removeChild(ta);return ok;
+  }
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest(".copy");if(!btn)return;
+    var code=btn.closest(".cb").querySelector("code");
+    var text=code.textContent.replace(/\n$/,"");
+    function done(ok){
+      var old="Copy";btn.textContent=ok?"Copied":"Select and press Ctrl+C";btn.classList.toggle("done",ok);
+      if(!ok){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r)}
+      setTimeout(function(){btn.textContent=old;btn.classList.remove("done")},1800);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(fallbackCopy(text))});
+    }else{done(fallbackCopy(text))}
+  });
+  var links=[].slice.call(document.querySelectorAll(".toc a"));
+  var secs=links.map(function(a){return document.getElementById(a.getAttribute("href").slice(1))});
+  function spy(){
+    var y=window.scrollY+110,cur=0;
+    secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+    links.forEach(function(a,i){a.classList.toggle("on",i===cur)});
+  }
+  window.addEventListener("scroll",spy,{passive:true});spy();
+})();
+
+(function(){
+  var u=document.getElementById("utc-input"),z=document.getElementById("zone-input"),o=document.getElementById("zone-result");
+  if(!u||!z||!o)return;
+  function conv(){
+    var zone=z.value.trim();
+    if(!u.value||!zone){o.textContent="Enter a UTC event time and a time zone.";return}
+    var t=new Date(u.value+"Z");
+    if(isNaN(t.getTime())){o.textContent="Enter a valid UTC event time.";return}
+    try{
+      var f=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",timeZoneName:"longOffset"});
+      o.textContent=f.format(t)+" · "+zone;
+    }catch(e){ if(!(e instanceof RangeError))throw e; o.textContent="Enter a time zone such as Europe/Warsaw."; }
+  }
+  u.addEventListener("input",conv);z.addEventListener("input",conv);
+  if(u.form)u.form.addEventListener("submit",function(e){e.preventDefault()});
+  conv();
+})();
+</script></body></html>
