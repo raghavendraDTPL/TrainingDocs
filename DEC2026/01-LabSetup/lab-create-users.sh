@@ -12,7 +12,6 @@ EMAILS=(
   leelaprasad.k@driveittech.in
   madhavaiah.b@driveittech.in
   pratap.r@driveittech.in
-  rakesh.d@driveittech.in
   rudramsurya.g@driveittech.in
   shivatarun.b@driveittech.in
   purnachandra.s@driveittech.in
