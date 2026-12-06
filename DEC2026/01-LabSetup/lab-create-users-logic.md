@@ -1,7 +1,5 @@
 # lab-create-users.sh: the logic behind each line
 
-This note explains the final version of the script, the one that **adjusts itself** to the server's timezone and `shadow` version. Run it with `sudo bash lab-create-users.sh`.
-
 ## What the script does, in one paragraph
 
 `EMAILS` holds 14 email addresses. For each one, the script takes the part before the `@` as the Linux username. If that account does not exist, it creates it **already blocked**, sets the shared first password, marks the password as "must change at next login", and only then opens the account. If a run stops halfway, the next run **resumes** that account. It never touches an account that was not left half-finished by this script.
