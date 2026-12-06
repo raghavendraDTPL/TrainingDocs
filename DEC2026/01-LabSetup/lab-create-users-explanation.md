@@ -1,4 +1,4 @@
-Yes. `EMAILS` is a **Bash indexed array** containing 14 email address strings. The script loops through those addresses, takes the part before `@` as the username, and creates a local Linux account for each username that does not already exist. If a previous run left an account pending, the script resumes setup.
+`EMAILS` is a **Bash indexed array** containing 14 email address strings. The script loops through those addresses, takes the part before `@` as the username, and creates a local Linux account for each username that does not already exist. If a previous run left an account pending, the script resumes setup.
 
 ## `set -euo pipefail`
 
